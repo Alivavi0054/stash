@@ -5,6 +5,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import dev.ali.stash.ai.Categorizer
 import dev.ali.stash.ai.LiteRtAssistant
 import dev.ali.stash.data.SettingsStore
+import dev.ali.stash.notify.Notifier
 import dev.ali.stash.data.StashData
 import dev.ali.stash.data.StashDatabase
 import dev.ali.stash.data.StashRepository
@@ -19,4 +20,5 @@ class AppContainer(context: Context) {
     val repository: StashData = StashRepository(StashDatabase.create(context), SettingsStore(context.settingsDataStore))
     val assistant = LiteRtAssistant(context.applicationContext)
     val categorizer = Categorizer(repository, assistant)
+    val notifier = Notifier(context.applicationContext)
 }

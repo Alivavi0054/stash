@@ -5,6 +5,11 @@ import android.content.Context
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import dev.ali.stash.work.DailyWorker
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.launch
 
 class StashApp : Application() {
@@ -15,6 +20,12 @@ class StashApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         container.appScope.launch { container.repository.seedDefaultsIfEmpty() }
+        container.notifier.createChannels()
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            DailyWorker.NAME,
+            ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<DailyWorker>(1, TimeUnit.DAYS).build(),
+        )
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStop(owner: LifecycleOwner) {
                 container.appScope.launch { container.assistant.close() }

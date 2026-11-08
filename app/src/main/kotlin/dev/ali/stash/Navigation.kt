@@ -12,6 +12,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -22,11 +26,16 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import dev.ali.stash.notify.Notifier
 import dev.ali.stash.ui.ask.AskScreen
 import dev.ali.stash.ui.ask.AskViewModel
 import dev.ali.stash.ui.debug.WalletLogScreen
 import dev.ali.stash.ui.home.HomeScreen
 import dev.ali.stash.ui.home.HomeViewModel
+import dev.ali.stash.ui.jar.JarScreen
+import dev.ali.stash.ui.jar.JarViewModel
+import dev.ali.stash.ui.payday.PaydaySheet
+import dev.ali.stash.ui.payday.PaydayViewModel
 import dev.ali.stash.ui.settings.SettingsScreen
 import dev.ali.stash.ui.settings.SettingsViewModel
 import dev.ali.stash.ui.setup.SetupScreen
@@ -34,7 +43,7 @@ import dev.ali.stash.ui.setup.SetupViewModel
 import dev.ali.stash.ui.theme.StashColors
 
 @Composable
-fun MainNavigation() {
+fun MainNavigation(openTarget: String? = null, onOpenHandled: () -> Unit = {}) {
     val container = LocalContext.current.container
     val settings by container.repository.settings.collectAsStateWithLifecycle(initialValue = null)
     val loaded = settings ?: return
@@ -45,6 +54,17 @@ fun MainNavigation() {
             backStack.clear()
             backStack.add(Home)
         }
+    }
+
+    var paydayOpen by remember { mutableStateOf(false) }
+    var paydayNonce by remember { mutableIntStateOf(0) }
+    LaunchedEffect(openTarget, loaded.setupDone) {
+        if (openTarget == null || !loaded.setupDone) return@LaunchedEffect
+        when (openTarget) {
+            Notifier.OPEN_PAYDAY -> { paydayNonce++; paydayOpen = true }
+            Notifier.OPEN_REVIEW -> backStack.add(Review)
+        }
+        onOpenHandled()
     }
 
     val current = backStack.lastOrNull()
@@ -64,10 +84,10 @@ fun MainNavigation() {
                         repo = container.repository,
                         suggest = container.categorizer::categorize,
                         onReview = { backStack.add(Review) },
-                        onPayday = {},
+                        onPayday = { paydayNonce++; paydayOpen = true },
                     )
                 }
-                entry<Jar> { Placeholder("Laptop jar") }
+                entry<Jar> { JarScreen(viewModel { JarViewModel(container.repository) }) }
                 entry<Ask> { AskScreen(viewModel { AskViewModel(container.repository, container.categorizer, container.assistant) }) }
                 entry<Settings> {
                     SettingsScreen(
@@ -80,6 +100,9 @@ fun MainNavigation() {
                 entry<WalletLog> { WalletLogScreen() }
             },
         )
+    }
+    if (paydayOpen) {
+        PaydaySheet(viewModel(key = "payday-$paydayNonce") { PaydayViewModel(container.repository) }) { paydayOpen = false }
     }
 }
 
