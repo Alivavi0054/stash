@@ -5,17 +5,24 @@ import androidx.lifecycle.viewModelScope
 import dev.ali.stash.ai.AiGuard
 import dev.ali.stash.ai.Assistant
 import dev.ali.stash.ai.Categorizer
+import dev.ali.stash.ai.CategoryEmoji
+import dev.ali.stash.ai.Command
+import dev.ali.stash.ai.CommandParser
 import dev.ali.stash.ai.Templates
 import dev.ali.stash.budget.AffordCalculator
 import dev.ali.stash.budget.BudgetEngine
+import dev.ali.stash.budget.BudgetPlanner
+import dev.ali.stash.budget.PlanStyle
 import dev.ali.stash.budget.Verdict
 import dev.ali.stash.data.CategoryEntity
+import dev.ali.stash.data.OTHER_CATEGORY_ID
 import dev.ali.stash.data.Source
 import dev.ali.stash.data.StashData
 import dev.ali.stash.data.TransactionEntity
 import dev.ali.stash.money.AmountInput
 import dev.ali.stash.money.formatUsd
-import dev.ali.stash.money.parseAmountInput
+import dev.ali.stash.money.periodFor
+import dev.ali.stash.ui.theme.StashColors
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,7 +43,11 @@ data class AskState(
     val nextPaydayLabel: String = "",
     val reminderSaved: Boolean = false,
     val confirmation: String? = null,
+    val proposal: Proposal? = null,
 )
+
+/** A change Stash wants to make; nothing happens until the owner taps Apply. */
+data class Proposal(val title: String, val lines: List<String> = emptyList(), val footer: String? = null)
 
 class AskViewModel(
     private val repo: StashData,
@@ -48,19 +59,110 @@ class AskViewModel(
     private var pending: AmountInput? = null
     private var checkedCategory: CategoryEntity? = null
 
+    private var pendingChange: (suspend () -> String)? = null
+
+    /** Understands commands (add/remove/set/plan) and price checks. Clear commands skip the model. */
     fun ask(text: String) {
-        val input = parseAmountInput(text)
-        if (input == null) {
-            _state.value = AskState(error = "Add a price, like headphones 40")
-            return
-        }
-        pending = input
-        _state.value = AskState(question = text.trim(), thinking = true)
+        val t = text.trim()
+        if (t.isEmpty()) return
+        pending = null
+        pendingChange = null
+        _state.value = AskState(question = t, thinking = true)
         viewModelScope.launch {
             val cats = repo.categories().first()
-            val id = input.note.takeIf { it.isNotBlank() }?.let { categorizer.categorize(it) }
-            if (id == null) _state.update { it.copy(needsCategory = true, categories = cats, thinking = false) } else answer(id)
+            val names = cats.map { it.name }
+            val rules = CommandParser.parseRules(t, names)
+            val command = if (rules != null && rules !is Command.Afford) rules else {
+                val ai = if (assistant.isReady) CommandParser.fromAiJson(assistant.phrase(CommandParser.aiPrompt(t, names)), t, names) else null
+                ai ?: rules
+            }
+            when (command) {
+                null -> _state.value = AskState(question = t, error = HELP)
+                is Command.Afford -> startAfford(command.input, cats)
+                else -> propose(command, cats)
+            }
         }
+    }
+
+    fun apply() {
+        val change = pendingChange ?: return
+        pendingChange = null
+        viewModelScope.launch { _state.value = AskState(confirmation = change()) }
+    }
+
+    fun cancel() {
+        pendingChange = null
+        _state.value = AskState()
+    }
+
+    private suspend fun propose(command: Command, cats: List<CategoryEntity>) {
+        fun byName(n: String) = cats.first { it.name == n }
+        fun line(c: CategoryEntity, newLimit: Long) = "${c.emoji} ${c.name}  ${formatUsd(c.limitCents)} → ${formatUsd(newLimit)}"
+        val q = _state.value.question
+        when (command) {
+            is Command.RemoveCategory -> {
+                val c = byName(command.name)
+                if (c.id == OTHER_CATEGORY_ID) {
+                    _state.value = AskState(question = q, error = "Other can't be removed. It catches everything else.")
+                    return
+                }
+                show(q, Proposal("Remove ${c.emoji} ${c.name}?", listOf("Its spending moves to Other."))) {
+                    repo.deleteCategory(c.id)
+                    "Removed ${c.name}"
+                }
+            }
+            is Command.AddCategory -> {
+                if (cats.any { it.name.equals(command.name, ignoreCase = true) }) {
+                    _state.value = AskState(question = q, error = "You already have ${command.name}.")
+                    return
+                }
+                val limit = command.limitCents ?: DEFAULT_NEW_LIMIT
+                val emoji = CategoryEmoji.guess(command.name)
+                val used = cats.map { it.colorKey }.toSet()
+                val color = StashColors.familyKeys.firstOrNull { it !in used } ?: StashColors.familyKeys.first()
+                show(q, Proposal("Add $emoji ${command.name}, ${formatUsd(limit)} a month?", listOf("You can change it later in Settings."))) {
+                    repo.upsertCategory(CategoryEntity(name = command.name, emoji = emoji, colorKey = color, limitCents = limit, sortOrder = (cats.maxOfOrNull { it.sortOrder } ?: 0) + 1))
+                    "Added ${command.name}"
+                }
+            }
+            is Command.SetLimit -> {
+                val c = byName(command.name)
+                show(q, Proposal("Change ${c.name}'s limit?", listOf(line(c, command.limitCents)))) {
+                    repo.upsertCategory(c.copy(limitCents = command.limitCents))
+                    "${c.name} is now ${formatUsd(command.limitCents)} a month"
+                }
+            }
+            is Command.Plan -> {
+                val s = repo.settings.first()
+                val period = repo.currentPeriod().first()
+                val prev = periodFor(period.start.minusDays(1), s.paydayDay)
+                val prevTx = repo.transactionsIn(prev).first()
+                val history = if (prevTx.isEmpty()) null else prevTx.groupBy { it.categoryId }.mapValues { (_, l) -> l.sumOf { it.amountCents } }
+                val plan = BudgetPlanner.plan(command.style, cats, history, repo.periodMoneyCents(period).first())
+                val footer = when {
+                    plan.freedCents > 0 -> "≈ ${formatUsd(plan.freedCents)} more for the laptop each month"
+                    plan.freedCents < 0 -> "Uses ${formatUsd(-plan.freedCents)} more of your money each month"
+                    else -> null
+                }
+                val title = if (command.style == PlanStyle.SAVING) "Saving plan" else "Comfortable plan"
+                show(q, Proposal(title, cats.map { line(it, plan.limits.getValue(it.id)) }, footer)) {
+                    cats.forEach { repo.upsertCategory(it.copy(limitCents = plan.limits.getValue(it.id))) }
+                    "$title applied"
+                }
+            }
+            is Command.Afford -> Unit
+        }
+    }
+
+    private fun show(question: String?, proposal: Proposal, change: suspend () -> String) {
+        pendingChange = change
+        _state.value = AskState(question = question, proposal = proposal)
+    }
+
+    private suspend fun startAfford(input: AmountInput, cats: List<CategoryEntity>) {
+        pending = input
+        val id = input.note.takeIf { it.isNotBlank() }?.let { categorizer.categorize(it) }
+        if (id == null) _state.update { it.copy(needsCategory = true, categories = cats, thinking = false) } else answer(id)
     }
 
     fun pickCategory(id: Long) {
@@ -101,6 +203,11 @@ class AskViewModel(
     fun clear() {
         pending = null
         _state.value = AskState()
+    }
+
+    private companion object {
+        const val DEFAULT_NEW_LIMIT = 2000L
+        const val HELP = "Try “headphones 40” to check a price, or “add gym 20”, “remove games”, “make food 100”, “make a saving plan”."
     }
 
     private suspend fun answer(categoryId: Long) {

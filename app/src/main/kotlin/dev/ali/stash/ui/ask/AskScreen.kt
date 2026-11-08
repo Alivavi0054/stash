@@ -50,12 +50,12 @@ fun AskScreen(vm: AskViewModel) {
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Can I afford this?", style = MaterialTheme.typography.headlineSmall)
-        Text("Type what you want and the price. Stash checks your budget for you.", style = MaterialTheme.typography.bodyMedium, color = StashColors.muted)
+        Text("Ask Stash", style = MaterialTheme.typography.headlineSmall)
+        Text("Check a price, or tell Stash how to change your budget.", style = MaterialTheme.typography.bodyMedium, color = StashColors.muted)
         OutlinedTextField(
             value = input,
             onValueChange = { input = it },
-            placeholder = { Text("headphones 40") },
+            placeholder = { Text("headphones 40 · add gym 20") },
             isError = state.error != null,
             supportingText = state.error?.let { { Text(it) } },
             singleLine = true,
@@ -70,7 +70,7 @@ fun AskScreen(vm: AskViewModel) {
             shape = PillShape,
             colors = ButtonDefaults.buttonColors(containerColor = StashColors.ink, contentColor = StashColors.background),
             modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) { Text("Check", style = MaterialTheme.typography.titleMedium) }
+        ) { Text("Send", style = MaterialTheme.typography.titleMedium) }
 
         state.question?.let { q ->
             Text(q, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(StashColors.track).padding(horizontal = 14.dp, vertical = 10.dp))
@@ -87,6 +87,27 @@ fun AskScreen(vm: AskViewModel) {
                         color = fam.text,
                         modifier = Modifier.clip(PillShape).background(fam.container).clickable { vm.pickCategory(c.id) }.padding(horizontal = 14.dp, vertical = 10.dp),
                     )
+                }
+            }
+        }
+
+        state.proposal?.let { p ->
+            val sky = StashColors.family("sky")
+            Column(
+                Modifier.fillMaxWidth().clip(CardShape).background(Color.White).border(1.5.dp, sky.bar.copy(alpha = 0.5f), CardShape).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(p.title, style = MaterialTheme.typography.titleMedium)
+                p.lines.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                p.footer?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = StashColors.family("mint").text) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { input = ""; vm.apply() },
+                        shape = PillShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = StashColors.ink, contentColor = StashColors.background),
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Apply") }
+                    OutlinedButton(onClick = vm::cancel, shape = PillShape, modifier = Modifier.weight(1f)) { Text("Cancel", color = StashColors.ink) }
                 }
             }
         }

@@ -41,7 +41,7 @@ class AskViewModelTest {
 
     @Test fun noAmountShowsError() = runTest {
         vm.ask("headphones")
-        assertEquals("Add a price, like headphones 40", vm.state.value.error)
+        assertTrue(vm.state.value.error!!.startsWith("Try"))
     }
 
     @Test fun reminderSaved() = runTest {
@@ -70,5 +70,64 @@ class AskViewModelTest {
         assertEquals(Source.MANUAL, t.source)
         assertEquals("Logged $10 in Food", vm.state.value.confirmation)
         assertEquals(null, vm.state.value.answer)
+    }
+
+    @Test fun removeCategoryNeedsApply() = runTest {
+        vm.ask("i dont need transportation")
+        assertEquals("Remove 🚕 Transport?", vm.state.value.proposal!!.title)
+        assertTrue(repo.categoriesFlow.value.any { it.name == "Transport" })
+        vm.apply()
+        assertTrue(repo.categoriesFlow.value.none { it.name == "Transport" })
+        assertEquals("Removed Transport", vm.state.value.confirmation)
+    }
+
+    @Test fun addCategoryWithEmojiAndFreeColour() = runTest {
+        vm.ask("add a category for gym, $20")
+        assertEquals("Add 🏋️ Gym, $20 a month?", vm.state.value.proposal!!.title)
+        vm.apply()
+        val gym = repo.categoriesFlow.value.single { it.name == "Gym" }
+        assertEquals(2000L, gym.limitCents)
+        assertEquals("🏋️", gym.emoji)
+        assertTrue(gym.colorKey !in setOf("tomato", "sunflower", "mint", "sky"))
+    }
+
+    @Test fun setLimit() = runTest {
+        vm.ask("make food 100")
+        assertEquals(listOf("🍔 Food  $88 → $100"), vm.state.value.proposal!!.lines)
+        vm.apply()
+        assertEquals(10000L, repo.categoriesFlow.value.single { it.name == "Food" }.limitCents)
+    }
+
+    @Test fun savingPlanPreviewAndApply() = runTest {
+        vm.ask("edit the catogrys for the best most saving")
+        val p = vm.state.value.proposal!!
+        assertEquals("Saving plan", p.title)
+        assertTrue(p.lines.contains("🍔 Food  $88 → $70"))
+        assertEquals("≈ $36 more for the laptop each month", p.footer)
+        vm.apply()
+        assertEquals(7000L, repo.categoriesFlow.value.single { it.name == "Food" }.limitCents)
+    }
+
+    @Test fun cancelChangesNothing() = runTest {
+        vm.ask("make food 100")
+        vm.cancel()
+        assertEquals(null, vm.state.value.proposal)
+        assertEquals(8800L, repo.categoriesFlow.value.single { it.name == "Food" }.limitCents)
+    }
+
+    @Test fun otherCannotBeRemoved() = runTest {
+        vm.ask("remove other")
+        assertEquals("Other can't be removed. It catches everything else.", vm.state.value.error)
+    }
+
+    @Test fun unknownGetsHelp() = runTest {
+        vm.ask("hello there")
+        assertTrue(vm.state.value.error!!.startsWith("Try"))
+    }
+
+    @Test fun aiHandlesOddPhrasing() = runTest {
+        assistant.next = """{"action":"add","name":"coffee","amount":15}"""
+        vm.ask("i wanna keep tabs on coffee, like 15 bucks")
+        assertEquals("Add ☕ Coffee, $15 a month?", vm.state.value.proposal!!.title)
     }
 }
