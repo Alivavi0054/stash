@@ -15,3 +15,9 @@ fun periodFor(date: LocalDate, paydayDay: Int): Period {
     val start = if (!thisMonths.isAfter(date)) thisMonths else paydayIn(month.minusMonths(1))
     return Period(start, paydayIn(YearMonth.from(start).plusMonths(1)))
 }
+
+/** "the 1st", "the 22nd": the payday shown in the UI. */
+fun paydayLabel(day: Int): String {
+    val suffix = if (day % 100 in 11..13) "th" else when (day % 10) { 1 -> "st"; 2 -> "nd"; 3 -> "rd"; else -> "th" }
+    return "the $day$suffix"
+}

@@ -49,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ali.stash.BuildConfig
 import dev.ali.stash.data.Currency
 import dev.ali.stash.ui.setup.MoneyField
+import dev.ali.stash.money.paydayLabel
 import dev.ali.stash.ui.theme.CardShape
 import dev.ali.stash.ui.theme.PillShape
 import dev.ali.stash.ui.theme.StashColors
@@ -88,9 +89,12 @@ fun SettingsScreen(vm: SettingsViewModel, modelReady: Boolean, onWalletLog: () -
                 modifier = Modifier.fillMaxWidth(),
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Payday", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Text("Money arrives on", style = MaterialTheme.typography.titleMedium)
+                    Text("Your budget month starts that day", style = MaterialTheme.typography.labelMedium, color = StashColors.muted)
+                }
                 FilledTonalIconButton(onClick = { vm.setPayday(state.paydayDay - 1) }) { Text("−") }
-                Text("Day ${state.paydayDay}", style = MaterialTheme.typography.titleMedium)
+                Text(paydayLabel(state.paydayDay), style = MaterialTheme.typography.titleMedium)
                 FilledTonalIconButton(onClick = { vm.setPayday(state.paydayDay + 1) }) { Text("+") }
             }
         }

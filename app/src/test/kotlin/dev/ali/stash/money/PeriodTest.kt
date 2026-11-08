@@ -24,4 +24,14 @@ class PeriodTest {
             d = d.plusDays(1)
         }
     }
+
+    @Test fun paydayLabels() {
+        assertEquals("the 1st", paydayLabel(1))
+        assertEquals("the 2nd", paydayLabel(2))
+        assertEquals("the 3rd", paydayLabel(3))
+        assertEquals("the 11th", paydayLabel(11))
+        assertEquals("the 12th", paydayLabel(12))
+        assertEquals("the 22nd", paydayLabel(22))
+        assertEquals("the 31st", paydayLabel(31))
+    }
 }
