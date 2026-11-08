@@ -1,0 +1,66 @@
+package dev.ali.stash.ui.settings
+
+import dev.ali.stash.FakeStashData
+import dev.ali.stash.MainDispatcherRule
+import dev.ali.stash.data.Currency
+import dev.ali.stash.data.OTHER_CATEGORY_ID
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+class SettingsViewModelTest {
+    @get:Rule val main = MainDispatcherRule()
+    private val repo = FakeStashData()
+    private val vm by lazy { SettingsViewModel(repo) }
+
+    @Test fun showsCurrentRate() = runTest {
+        assertEquals("1.70", vm.state.value.rateText)
+    }
+
+    @Test fun rateRoundTrip() = runTest {
+        vm.setRate("1.72")
+        assertTrue(vm.save())
+        assertEquals(172L, repo.settingsNow.rateQepikPerUsd)
+    }
+
+    @Test fun rejectsSillyRate() = runTest {
+        vm.setRate("0")
+        assertFalse(vm.save())
+        assertEquals("Enter a rate between 1.00 and 10.00", vm.state.value.rateError)
+        assertEquals(170L, repo.settingsNow.rateQepikPerUsd)
+    }
+
+    @Test fun cannotDeleteOther() = runTest {
+        assertFalse(vm.state.value.categories.single { it.id == OTHER_CATEGORY_ID }.deletable)
+        assertTrue(vm.state.value.categories.single { it.id == 2L }.deletable)
+    }
+
+    @Test fun editsLimitGoalAndAddsCategory() = runTest {
+        vm.setLimit(2, "100")
+        vm.setGoal("900")
+        vm.setGoalCurrency(Currency.USD)
+        vm.addCategory()
+        val newId = vm.state.value.categories.last().id
+        vm.setName(newId, "Gym")
+        vm.setLimit(newId, "20")
+        assertTrue(vm.save())
+        assertEquals(10000L, repo.categoriesFlow.value.single { it.id == 2L }.limitCents)
+        assertEquals(90000L, repo.settingsNow.goalMinor)
+        assertEquals(Currency.USD, repo.settingsNow.goalCurrency)
+        assertEquals(2000L, repo.categoriesFlow.value.single { it.name == "Gym" }.limitCents)
+    }
+
+    @Test fun blankCategoryNameBlocksSave() = runTest {
+        vm.setName(2, " ")
+        assertFalse(vm.save())
+        assertEquals("Give it a name", vm.state.value.categories.single { it.id == 2L }.error)
+    }
+
+    @Test fun deletingMovesToOther() = runTest {
+        vm.delete(3)
+        assertTrue(repo.categoriesFlow.value.none { it.id == 3L })
+    }
+}

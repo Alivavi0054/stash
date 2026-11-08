@@ -37,4 +37,10 @@ class MoneyTest {
         assertEquals(150000L, parsePlainAmount("1,500"))
         listOf("", "abc", "88 food", "-5", "1.234").forEach { assertNull(it, parsePlainAmount(it)) }
     }
+
+    @Test fun formatsPlainFieldText() {
+        assertEquals("88", formatPlain(8800))
+        assertEquals("12.50", formatPlain(1250))
+        assertEquals("1.70", formatPlain(170))
+    }
 }

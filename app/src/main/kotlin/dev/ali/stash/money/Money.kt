@@ -41,3 +41,6 @@ fun parsePlainAmount(text: String): Long? {
     val m = plainRegex.matchEntire(text.trim()) ?: return null
     return m.groupValues[1].replace(",", "").toLong() * 100 + m.groupValues[2].padEnd(2, '0').toLong()
 }
+
+/** Field text for an amount: "88", "12.50". Inverse of parsePlainAmount. */
+fun formatPlain(minor: Long): String = if (minor % 100 == 0L) (minor / 100).toString() else "%d.%02d".format(minor / 100, minor % 100)

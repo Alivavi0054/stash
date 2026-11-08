@@ -7,6 +7,7 @@ import dev.ali.stash.data.OTHER_CATEGORY_ID
 import dev.ali.stash.data.Source
 import dev.ali.stash.data.StashData
 import dev.ali.stash.data.TransactionEntity
+import dev.ali.stash.money.formatPlain
 import dev.ali.stash.money.parseAmountInput
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -62,7 +63,7 @@ class AddViewModel(
             val t = repo.transaction(existingId) ?: return@launch
             editing = t
             userPicked = true
-            val amount = if (t.amountCents % 100 == 0L) (t.amountCents / 100).toString() else "%d.%02d".format(t.amountCents / 100, t.amountCents % 100)
+            val amount = formatPlain(t.amountCents)
             val label = if (t.source == Source.MANUAL) t.note else ""
             _state.update {
                 it.copy(

@@ -6,6 +6,7 @@ import dev.ali.stash.data.CategoryEntity
 import dev.ali.stash.data.Currency
 import dev.ali.stash.data.JarEntryEntity
 import dev.ali.stash.data.StashData
+import dev.ali.stash.money.formatPlain
 import dev.ali.stash.money.formatUsd
 import dev.ali.stash.money.parsePlainAmount
 import dev.ali.stash.money.qepikToUsdCents
@@ -45,7 +46,7 @@ class SetupViewModel(private val repo: StashData) : ViewModel() {
                 it.copy(
                     rateQepikPerUsd = s.rateQepikPerUsd,
                     paydayDay = s.paydayDay,
-                    categories = cats.map { c -> SetupCategory(c, plain(c.limitCents)) },
+                    categories = cats.map { c -> SetupCategory(c, formatPlain(c.limitCents)) },
                 ).withExpected()
             }
         }
@@ -103,5 +104,4 @@ class SetupViewModel(private val repo: StashData) : ViewModel() {
         return copy(expectedUsdLabel = if (q == null) "" else "≈ " + formatUsd(qepikToUsdCents(q, rateQepikPerUsd)))
     }
 
-    private fun plain(minor: Long) = if (minor % 100 == 0L) (minor / 100).toString() else "%d.%02d".format(minor / 100, minor % 100)
 }

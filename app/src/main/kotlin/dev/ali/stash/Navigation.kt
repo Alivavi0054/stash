@@ -27,6 +27,8 @@ import dev.ali.stash.ui.ask.AskViewModel
 import dev.ali.stash.ui.debug.WalletLogScreen
 import dev.ali.stash.ui.home.HomeScreen
 import dev.ali.stash.ui.home.HomeViewModel
+import dev.ali.stash.ui.settings.SettingsScreen
+import dev.ali.stash.ui.settings.SettingsViewModel
 import dev.ali.stash.ui.setup.SetupScreen
 import dev.ali.stash.ui.setup.SetupViewModel
 import dev.ali.stash.ui.theme.StashColors
@@ -67,7 +69,13 @@ fun MainNavigation() {
                 }
                 entry<Jar> { Placeholder("Laptop jar") }
                 entry<Ask> { AskScreen(viewModel { AskViewModel(container.repository, container.categorizer, container.assistant) }) }
-                entry<Settings> { Placeholder("Settings") }
+                entry<Settings> {
+                    SettingsScreen(
+                        vm = viewModel { SettingsViewModel(container.repository) },
+                        modelReady = container.assistant.isReady,
+                        onWalletLog = { backStack.add(WalletLog) },
+                    )
+                }
                 entry<Review> { Placeholder("Needs a look") }
                 entry<WalletLog> { WalletLogScreen() }
             },
