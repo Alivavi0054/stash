@@ -1,0 +1,117 @@
+package dev.ali.stash.ui.ask
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.ali.stash.ui.theme.CardShape
+import dev.ali.stash.ui.theme.PillShape
+import dev.ali.stash.ui.theme.StashColors
+
+@Composable
+fun AskScreen(vm: AskViewModel) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    var input by rememberSaveable { mutableStateOf("") }
+    val submit = { if (input.isNotBlank()) vm.ask(input) }
+
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text("Can I afford this?", style = MaterialTheme.typography.headlineSmall)
+        Text("Type what you want and the price. Stash checks your budget for you.", style = MaterialTheme.typography.bodyMedium, color = StashColors.muted)
+        OutlinedTextField(
+            value = input,
+            onValueChange = { input = it },
+            placeholder = { Text("headphones 40") },
+            isError = state.error != null,
+            supportingText = state.error?.let { { Text(it) } },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { submit() }),
+            shape = RoundedCornerShape(16.dp),
+            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = StashColors.ink, unfocusedContainerColor = Color.White, focusedContainerColor = Color.White),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Button(
+            onClick = submit,
+            shape = PillShape,
+            colors = ButtonDefaults.buttonColors(containerColor = StashColors.ink, contentColor = StashColors.background),
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+        ) { Text("Check", style = MaterialTheme.typography.titleMedium) }
+
+        state.question?.let { q ->
+            Text(q, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(StashColors.track).padding(horizontal = 14.dp, vertical = 10.dp))
+        }
+
+        if (state.needsCategory) {
+            Text("Which budget would it come from?", style = MaterialTheme.typography.titleMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.categories.forEach { c ->
+                    val fam = StashColors.family(c.colorKey)
+                    Text(
+                        "${c.emoji} ${c.name}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = fam.text,
+                        modifier = Modifier.clip(PillShape).background(fam.container).clickable { vm.pickCategory(c.id) }.padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                }
+            }
+        }
+
+        if (state.thinking) Text("Thinking…", style = MaterialTheme.typography.bodyMedium, color = StashColors.muted)
+
+        state.answer?.let { answer ->
+            val fam = StashColors.family(state.colorKey)
+            Text(
+                answer,
+                style = MaterialTheme.typography.bodyLarge,
+                color = fam.text,
+                modifier = Modifier.fillMaxWidth().clip(CardShape).background(fam.container).border(1.dp, fam.bar.copy(alpha = 0.4f), CardShape).padding(16.dp),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = vm::remindOnPayday,
+                    enabled = !state.reminderSaved,
+                    shape = PillShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = StashColors.ink, contentColor = StashColors.background),
+                    modifier = Modifier.weight(1f),
+                ) { Text(if (state.reminderSaved) "Reminder set" else "Remind me ${state.nextPaydayLabel}") }
+                OutlinedButton(onClick = { input = ""; vm.clear() }, shape = PillShape, modifier = Modifier.weight(1f)) {
+                    Text("Buy anyway", color = StashColors.ink)
+                }
+            }
+        }
+    }
+}

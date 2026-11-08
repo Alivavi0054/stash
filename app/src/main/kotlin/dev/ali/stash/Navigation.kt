@@ -22,6 +22,8 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import dev.ali.stash.ui.ask.AskScreen
+import dev.ali.stash.ui.ask.AskViewModel
 import dev.ali.stash.ui.debug.WalletLogScreen
 import dev.ali.stash.ui.home.HomeScreen
 import dev.ali.stash.ui.home.HomeViewModel
@@ -64,7 +66,7 @@ fun MainNavigation() {
                     )
                 }
                 entry<Jar> { Placeholder("Laptop jar") }
-                entry<Ask> { Placeholder("Can I afford this?") }
+                entry<Ask> { AskScreen(viewModel { AskViewModel(container.repository, container.categorizer, container.assistant) }) }
                 entry<Settings> { Placeholder("Settings") }
                 entry<Review> { Placeholder("Needs a look") }
                 entry<WalletLog> { WalletLogScreen() }
