@@ -7,6 +7,7 @@ import dev.ali.stash.budget.BudgetEngine
 import dev.ali.stash.budget.Pace
 import dev.ali.stash.container
 import dev.ali.stash.money.Period
+import dev.ali.stash.widget.StashWidget
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 
@@ -25,21 +26,24 @@ class DailyWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val period = repo.currentPeriod().first()
         val logged = repo.payday(period).first() != null
         val last = s.lastPaydayNotifiedEpochDay.takeIf { it > 0 }?.let(LocalDate::ofEpochDay)
-        if (shouldNotifyPayday(today, s.paydayDay, logged, last)) {
+        val force = inputData.getBoolean(KEY_FORCE, false) // debug "Run now": ignore the once-a-day checks
+        if (shouldNotifyPayday(today, s.paydayDay, logged, if (force) null else last)) {
             c.notifier.payday(s.reminders)
             repo.updateSettings { it.copy(lastPaydayNotifiedEpochDay = today.toEpochDay(), reminders = emptySet()) }
         }
-        if (WeeklyRecap.isDue(today, s.lastRecapEpochDay)) {
+        if (WeeklyRecap.isDue(today, if (force) 0 else s.lastRecapEpochDay)) {
             val cats = repo.categories().first()
             val week = repo.transactionsIn(Period(today.minusDays(6), today.plusDays(1))).first()
             val summary = BudgetEngine.summarize(cats, repo.transactionsIn(period).first(), repo.periodMoneyCents(period).first())
             WeeklyRecap.text(week, cats, Pace.dailyAllowance(summary.leftCents, today, period))?.let { c.notifier.recap(it) }
             repo.updateSettings { it.copy(lastRecapEpochDay = today.toEpochDay()) }
         }
+        runCatching { StashWidget.refresh(applicationContext) }
         return Result.success()
     }
 
     companion object {
         const val NAME = "stash-daily"
+        const val KEY_FORCE = "force"
     }
 }

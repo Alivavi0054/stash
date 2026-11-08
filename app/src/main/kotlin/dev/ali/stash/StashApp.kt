@@ -8,6 +8,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import dev.ali.stash.widget.StashWidget
 import dev.ali.stash.work.DailyWorker
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.launch
@@ -29,6 +30,7 @@ class StashApp : Application() {
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStop(owner: LifecycleOwner) {
                 container.appScope.launch { container.assistant.close() }
+                container.appScope.launch { runCatching { StashWidget.refresh(this@StashApp) } }
             }
         })
     }

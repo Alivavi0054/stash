@@ -46,7 +46,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
 import dev.ali.stash.BuildConfig
+import dev.ali.stash.work.DailyWorker
 import dev.ali.stash.data.Currency
 import dev.ali.stash.ui.setup.MoneyField
 import dev.ali.stash.money.paydayLabel
@@ -141,6 +145,9 @@ fun SettingsScreen(vm: SettingsViewModel, modelReady: Boolean, onWalletLog: () -
             ) {}
             StatusRow("AI model", if (modelReady) "Ready" else "Not installed", null) {}
             if (BuildConfig.DEBUG) StatusRow("Wallet log", "Debug", "Open", onWalletLog)
+            if (BuildConfig.DEBUG) StatusRow("Daily check", "Debug: payday reminder and Sunday recap", "Run now") {
+                WorkManager.getInstance(context).enqueue(OneTimeWorkRequestBuilder<DailyWorker>().setInputData(workDataOf(DailyWorker.KEY_FORCE to true)).build())
+            }
         }
     }
 }

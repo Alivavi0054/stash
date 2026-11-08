@@ -91,6 +91,10 @@ dependencies {
   androidTestImplementation(libs.androidx.room.testing)
   androidTestImplementation(libs.kotlinx.coroutines.test)
 
+  // Home-screen widget
+  implementation(libs.androidx.glance.appwidget)
+  implementation(libs.androidx.glance.material3)
+
   // On-device AI
   implementation(libs.litertlm.android)
   implementation(libs.androidx.lifecycle.process)
