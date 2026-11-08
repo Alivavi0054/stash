@@ -11,7 +11,8 @@ object Templates {
             Verdict.TIGHT -> "Not from ${r.categoryName}: it only has ${formatUsd(r.categoryLeftCents)} left. You'd have to take it from another category."
             Verdict.NO -> "Not this month. You only have ${formatUsd(r.periodLeftCents)} left in total."
         }
-        return if (r.laptopDays > 0) "$main That's about ${r.laptopDays} days of laptop saving." else main
+        val days = if (r.laptopDays == 1) "1 day" else "${r.laptopDays} days"
+        return if (r.laptopDays > 0) "$main That's about $days of laptop saving." else main
     }
 
     fun facts(r: AffordResult): List<String> = listOf(
@@ -34,6 +35,6 @@ object Templates {
             facts.joinToString("\n") + "\nQuestion: $question"
 
     fun categoryPrompt(merchant: String, names: List<String>): String =
-        "Which spending category fits the shop \"$merchant\" best? Categories: ${names.joinToString(", ")}. " +
+        "Which spending category fits \"$merchant\" best? Categories: ${CategoryHints.describe(names)}. " +
             "Answer with only one category name from the list."
 }

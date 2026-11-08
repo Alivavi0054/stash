@@ -57,6 +57,7 @@ fun MainNavigation(openTarget: String? = null, onOpenHandled: () -> Unit = {}) {
     }
 
     var paydayOpen by remember { mutableStateOf(false) }
+    var askPrefill by remember { mutableStateOf<String?>(null) }
     var paydayNonce by remember { mutableIntStateOf(0) }
     LaunchedEffect(openTarget, loaded.setupDone) {
         if (openTarget == null || !loaded.setupDone) return@LaunchedEffect
@@ -85,10 +86,11 @@ fun MainNavigation(openTarget: String? = null, onOpenHandled: () -> Unit = {}) {
                         suggest = container.categorizer::categorize,
                         onReview = { backStack.add(Review) },
                         onPayday = { paydayNonce++; paydayOpen = true },
+                        onFixLimits = { askPrefill = "fit my limits to my money"; backStack.clear(); backStack.add(Ask) },
                     )
                 }
                 entry<Jar> { JarScreen(viewModel { JarViewModel(container.repository) }) }
-                entry<Ask> { AskScreen(viewModel { AskViewModel(container.repository, container.categorizer, container.assistant) }) }
+                entry<Ask> { AskScreen(viewModel { AskViewModel(container.repository, container.categorizer, container.assistant) }, askPrefill) { askPrefill = null } }
                 entry<Settings> {
                     SettingsScreen(
                         vm = viewModel { SettingsViewModel(container.repository) },

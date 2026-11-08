@@ -119,6 +119,7 @@ fun SettingsScreen(vm: SettingsViewModel, modelReady: Boolean, onWalletLog: () -
         state.categories.forEach { c -> CategoryEditor(c, vm) }
         OutlinedButton(onClick = vm::addCategory, shape = PillShape, modifier = Modifier.fillMaxWidth()) { Text("+ Add category", color = StashColors.ink) }
 
+        state.totalError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = StashColors.family("tomato").text) }
         Button(
             onClick = { vm.save() },
             shape = PillShape,

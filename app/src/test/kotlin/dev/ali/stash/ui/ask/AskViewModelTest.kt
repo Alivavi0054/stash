@@ -93,7 +93,7 @@ class AskViewModelTest {
 
     @Test fun setLimit() = runTest {
         vm.ask("make food 100")
-        assertEquals(listOf("🍔 Food  $88 → $100"), vm.state.value.proposal!!.lines)
+        assertEquals(listOf("🍔 Food  $88 → $100", "🎮 Games  $29 → $25", "🚕 Transport  $24 → $20", "🛍 Other  $35 → $30"), vm.state.value.proposal!!.lines)
         vm.apply()
         assertEquals(10000L, repo.categoriesFlow.value.single { it.name == "Food" }.limitCents)
     }
@@ -161,12 +161,12 @@ class AskViewModelTest {
         assertEquals("Games only has $29 to move.", vm.state.value.error)
     }
 
-    @Test fun raiseWithoutAmountAddsTwentyPercentAndWarnsWhenOverMoney() = runTest {
+    @Test fun raiseWithoutAmountAddsTwentyPercentAndTakesFromOthers() = runTest {
         vm.ask("make food higher")
         val p = vm.state.value.proposal!!
         assertEquals("Raise Food's limit?", p.title)
-        assertEquals(listOf("🍔 Food  $88 → $106"), p.lines)
-        assertEquals("Your limits would add up to $194, more than the $176.47 you get.", p.footer)
+        assertEquals(listOf("🍔 Food  $88 → $106", "🎮 Games  $29 → $23", "🚕 Transport  $24 → $19", "🛍 Other  $35 → $28"), p.lines)
+        assertEquals("Total $176 of the $176.47 you get", p.footer)
         vm.apply()
         assertEquals(10600L, repo.categoriesFlow.value.single { it.name == "Food" }.limitCents)
     }
@@ -175,5 +175,43 @@ class AskViewModelTest {
         assistant.next = "Sure, I've increased Food for you."
         vm.ask("does candy count as food?")
         assertEquals(null, vm.state.value.chatReply)
+    }
+
+    private suspend fun useOwnersCategories() {
+        repo.deleteCategory(3)
+        repo.deleteCategory(4)
+        repo.upsertCategory(repo.categoriesFlow.value.single { it.id == 2L }.copy(limitCents = 9500))
+        repo.upsertCategory(repo.categoriesFlow.value.single { it.id == 1L }.copy(limitCents = 3800))
+        repo.upsertCategory(dev.ali.stash.data.CategoryEntity(id = 5, name = "Supermarket", emoji = "🛒", colorKey = "mint", limitCents = 3000, sortOrder = 2))
+    }
+
+    @Test fun raisingSupermarketTakesFromFoodAndOther() = runTest {
+        useOwnersCategories()
+        vm.ask("make supermarket 100")
+        val p = vm.state.value.proposal!!
+        assertEquals(listOf("🛒 Supermarket  $30 → $100", "🍔 Food  $95 → $54", "🛍 Other  $38 → $21"), p.lines)
+        assertEquals("Total $175 of the $176.47 you get", p.footer)
+        vm.apply()
+        val byName = repo.categoriesFlow.value.associate { it.name to it.limitCents }
+        assertEquals(mapOf("Food" to 5400L, "Other" to 2100L, "Supermarket" to 10000L), byName)
+    }
+
+    @Test fun teachSavesAShopRule() = runTest {
+        useOwnersCategories()
+        vm.ask("oreos count as supermarket")
+        assertEquals("Count oreos as 🛒 Supermarket?", vm.state.value.proposal!!.title)
+        vm.apply()
+        assertEquals(5L, repo.rules["oreos"])
+        assertEquals("Got it: oreos go in Supermarket", vm.state.value.confirmation)
+    }
+
+    @Test fun fitPlanFixesOverBudget() = runTest {
+        useOwnersCategories()
+        repo.upsertCategory(repo.categoriesFlow.value.single { it.id == 5L }.copy(limitCents = 10000))
+        vm.ask("fit my limits to my money")
+        assertEquals("Fit to your money", vm.state.value.proposal!!.title)
+        assertEquals("Total $174 of the $176.47 you get", vm.state.value.proposal!!.footer)
+        vm.apply()
+        assertTrue(repo.categoriesFlow.value.sumOf { it.limitCents } <= 17647)
     }
 }

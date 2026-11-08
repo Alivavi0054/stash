@@ -6,6 +6,7 @@ import dev.ali.stash.ai.AiGuard
 import dev.ali.stash.ai.Assistant
 import dev.ali.stash.ai.Categorizer
 import dev.ali.stash.ai.CategoryEmoji
+import dev.ali.stash.ai.CategoryHints
 import dev.ali.stash.ai.Command
 import dev.ali.stash.ai.CommandParser
 import dev.ali.stash.ai.Templates
@@ -22,6 +23,7 @@ import dev.ali.stash.data.TransactionEntity
 import dev.ali.stash.money.AmountInput
 import dev.ali.stash.money.formatUsd
 import dev.ali.stash.money.periodFor
+import dev.ali.stash.wallet.normalizeMerchant
 import dev.ali.stash.ui.theme.StashColors
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -92,7 +94,9 @@ class AskViewModel(
         val summary = BudgetEngine.summarize(cats, repo.transactionsIn(period).first(), repo.periodMoneyCents(period).first())
         val facts = summary.categories.map { s ->
             "${s.category.emoji} ${s.category.name}: limit ${formatUsd(s.category.limitCents)}, spent ${formatUsd(s.spentCents)}, left ${formatUsd(s.leftCents)}"
-        } + "Money left this month: ${formatUsd(summary.leftCents)} of ${formatUsd(summary.periodMoneyCents)}"
+        } + "Money left this month: ${formatUsd(summary.leftCents)} of ${formatUsd(summary.periodMoneyCents)}" +
+            "What the categories mean: ${CategoryHints.describe(cats.map { it.name })}" +
+            "To change limits, the owner can type things like \"make supermarket higher\" or \"move 10 from food to supermarket\"."
         val reply = assistant.phrase(Templates.chatPrompt(question, facts))?.trim()
         return if (reply != null && !AiGuard.claimsAction(reply) && AiGuard.acceptPhrase(reply, facts + question, maxSentences = 3)) AskState(question = question, chatReply = reply)
         else AskState(question = question, error = HELP)
@@ -130,32 +134,27 @@ class AskViewModel(
                     _state.value = AskState(question = q, error = "You already have ${command.name}.")
                     return
                 }
-                val limit = command.limitCents ?: DEFAULT_NEW_LIMIT
                 val emoji = CategoryEmoji.guess(command.name)
                 val used = cats.map { it.colorKey }.toSet()
                 val color = StashColors.familyKeys.firstOrNull { it !in used } ?: StashColors.familyKeys.first()
-                show(q, Proposal("Add $emoji ${command.name}, ${formatUsd(limit)} a month?", listOf("You can change it later in Settings."))) {
-                    repo.upsertCategory(CategoryEntity(name = command.name, emoji = emoji, colorKey = color, limitCents = limit, sortOrder = (cats.maxOfOrNull { it.sortOrder } ?: 0) + 1))
-                    "Added ${command.name}"
-                }
+                val draft = CategoryEntity(id = NEW_ID, name = command.name, emoji = emoji, colorKey = color, limitCents = 0, sortOrder = (cats.maxOfOrNull { it.sortOrder } ?: 0) + 1)
+                proposeFitted(q, cats, draft, command.limitCents ?: DEFAULT_NEW_LIMIT, { "Add $emoji ${command.name}, ${formatUsd(it)} a month?" }) { "Added ${command.name}" }
             }
             is Command.SetLimit -> {
                 val c = byName(command.name)
-                show(q, Proposal("Change ${c.name}'s limit?", listOf(line(c, command.limitCents)))) {
-                    repo.upsertCategory(c.copy(limitCents = command.limitCents))
-                    "${c.name} is now ${formatUsd(command.limitCents)} a month"
-                }
+                proposeFitted(q, cats, c, command.limitCents, { "Change ${c.name}'s limit?" }) { "${c.name} is now ${formatUsd(it)} a month" }
             }
             is Command.AdjustLimit -> {
                 val c = byName(command.name)
                 val step = command.amountCents ?: if (command.up) (c.limitCents * 20 + 9_999) / 10_000 * 100 else c.limitCents * 20 / 10_000 * 100
                 val newLimit = if (command.up) c.limitCents + maxOf(step, 100) else maxOf(c.limitCents - maxOf(step, 100), 0)
-                val money = repo.periodMoneyCents(repo.currentPeriod().first()).first()
-                val total = cats.sumOf { it.limitCents } - c.limitCents + newLimit
-                val footer = if (total > money) "Your limits would add up to ${formatUsd(total)}, more than the ${formatUsd(money)} you get." else null
-                show(q, Proposal("${if (command.up) "Raise" else "Lower"} ${c.name}'s limit?", listOf(line(c, newLimit)), footer)) {
-                    repo.upsertCategory(c.copy(limitCents = newLimit))
-                    "${c.name} is now ${formatUsd(newLimit)} a month"
+                proposeFitted(q, cats, c, newLimit, { "${if (command.up) "Raise" else "Lower"} ${c.name}'s limit?" }) { "${c.name} is now ${formatUsd(it)} a month" }
+            }
+            is Command.Teach -> {
+                val c = byName(command.category)
+                show(q, Proposal("Count ${command.thing} as ${c.emoji} ${c.name}?", listOf("Stash will put ${command.thing} in ${c.name} from now on."))) {
+                    repo.saveShopRule(normalizeMerchant(command.thing), c.id)
+                    "Got it: ${command.thing} go in ${c.name}"
                 }
             }
             is Command.MoveLimit -> {
@@ -180,17 +179,56 @@ class AskViewModel(
                 val history = if (prevTx.isEmpty()) null else prevTx.groupBy { it.categoryId }.mapValues { (_, l) -> l.sumOf { it.amountCents } }
                 val plan = BudgetPlanner.plan(command.style, cats, history, repo.periodMoneyCents(period).first())
                 val footer = when {
+                    command.style == PlanStyle.FIT -> "Total ${formatUsd(plan.limits.values.sum())} of the ${formatUsd(repo.periodMoneyCents(period).first())} you get"
                     plan.freedCents > 0 -> "≈ ${formatUsd(plan.freedCents)} more for the laptop each month"
                     plan.freedCents < 0 -> "Uses ${formatUsd(-plan.freedCents)} more of your money each month"
                     else -> null
                 }
-                val title = if (command.style == PlanStyle.SAVING) "Saving plan" else "Comfortable plan"
+                val title = when (command.style) {
+                    PlanStyle.SAVING -> "Saving plan"
+                    PlanStyle.COMFORTABLE -> "Comfortable plan"
+                    PlanStyle.FIT -> "Fit to your money"
+                }
+                if (command.style == PlanStyle.FIT && plan.freedCents == 0L) {
+                    _state.value = AskState(question = q, error = "Your limits already fit the money you get.")
+                    return
+                }
                 show(q, Proposal(title, cats.map { line(it, plan.limits.getValue(it.id)) }, footer)) {
                     cats.forEach { repo.upsertCategory(it.copy(limitCents = plan.limits.getValue(it.id))) }
                     "$title applied"
                 }
             }
             is Command.Afford -> Unit
+        }
+    }
+
+    /** One category gets [newLimit]; others give way so the total stays within the month's money. */
+    private suspend fun proposeFitted(
+        q: String?,
+        cats: List<CategoryEntity>,
+        target: CategoryEntity,
+        newLimit: Long,
+        title: (Long) -> String,
+        done: (Long) -> String,
+    ) {
+        val money = repo.periodMoneyCents(repo.currentPeriod().first()).first()
+        val isNew = target.id == NEW_ID
+        val all = if (isNew) cats + target else cats
+        val limits = BudgetPlanner.fitWithTarget(all, target.id, newLimit, money)
+        val final = limits.getValue(target.id)
+        fun line(c: CategoryEntity) = "${c.emoji} ${c.name}  " +
+            (if (c.id == NEW_ID) "new → " else "${formatUsd(c.limitCents)} → ") + formatUsd(limits.getValue(c.id))
+        val others = all.filter { it.id != target.id && limits.getValue(it.id) != it.limitCents }
+        val footer = "Total ${formatUsd(limits.values.sum())} of the ${formatUsd(money)} you get"
+        show(q, Proposal(title(final), (listOf(target) + others).map(::line), footer)) {
+            all.forEach { c ->
+                val l = limits.getValue(c.id)
+                when {
+                    c.id == NEW_ID -> repo.upsertCategory(c.copy(id = 0, limitCents = l))
+                    l != c.limitCents -> repo.upsertCategory(c.copy(limitCents = l))
+                }
+            }
+            done(final)
         }
     }
 
@@ -247,6 +285,7 @@ class AskViewModel(
 
     private companion object {
         const val DEFAULT_NEW_LIMIT = 2000L
+        const val NEW_ID = -1L
         const val HELP = "Try “headphones 40” to check a price, or “add gym 20”, “remove games”, “make food 100”, “make a saving plan”."
     }
 

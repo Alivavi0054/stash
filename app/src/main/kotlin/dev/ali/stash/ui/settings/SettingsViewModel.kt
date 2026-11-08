@@ -7,6 +7,8 @@ import dev.ali.stash.data.Currency
 import dev.ali.stash.data.OTHER_CATEGORY_ID
 import dev.ali.stash.data.StashData
 import dev.ali.stash.money.formatPlain
+import dev.ali.stash.money.formatUsd
+import dev.ali.stash.money.qepikToUsdCents
 import dev.ali.stash.money.parsePlainAmount
 import dev.ali.stash.ui.theme.StashColors
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,17 +43,20 @@ data class SettingsState(
     val goalError: String? = null,
     val lastWalletEventMillis: Long = 0,
     val savedMessage: String? = null,
+    val totalError: String? = null,
 )
 
 class SettingsViewModel(private val repo: StashData) : ViewModel() {
     private val _state = MutableStateFlow(SettingsState())
     val state: StateFlow<SettingsState> = _state
     private var nextTempId = -1L
+    private var receivedThisPeriod: Long? = null
 
     init {
         viewModelScope.launch {
             val s = repo.settings.first()
             val cats = repo.categories().first()
+            receivedThisPeriod = repo.payday(repo.currentPeriod().first()).first()?.receivedCents
             _state.value = SettingsState(
                 loaded = true,
                 rateText = formatPlain(s.rateQepikPerUsd),
@@ -75,7 +80,10 @@ class SettingsViewModel(private val repo: StashData) : ViewModel() {
     fun setName(id: Long, t: String) = edit(id) { it.copy(name = t, error = null) }
     fun setEmoji(id: Long, t: String) = edit(id) { it.copy(emoji = t) }
     fun setColor(id: Long, key: String) = edit(id) { it.copy(colorKey = key) }
-    fun setLimit(id: Long, t: String) = edit(id) { it.copy(limitText = t, error = null) }
+    fun setLimit(id: Long, t: String) {
+        edit(id) { it.copy(limitText = t, error = null) }
+        _state.update { it.copy(totalError = null) }
+    }
 
     fun addCategory() = _state.update { s ->
         val used = s.categories.map { it.colorKey }.toSet()
@@ -115,6 +123,12 @@ class SettingsViewModel(private val repo: StashData) : ViewModel() {
             )
         }
         if (rate == null || sent == null || monthlySaved == null || goal == null || cats.any { it.error != null }) return false
+        val money = receivedThisPeriod ?: qepikToUsdCents(sent, rate)
+        val total = cats.sumOf { parsePlainAmount(it.limitText)!! }
+        if (total > money) {
+            _state.update { it.copy(totalError = "Your limits add up to ${formatUsd(total)}, more than the ${formatUsd(money)} you get. Lower some first.") }
+            return false
+        }
         viewModelScope.launch {
             cats.forEach { c ->
                 val id = repo.upsertCategory(

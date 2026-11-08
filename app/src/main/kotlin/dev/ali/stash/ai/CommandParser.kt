@@ -11,6 +11,7 @@ sealed interface Command {
     data class AdjustLimit(val name: String, val up: Boolean, val amountCents: Long?) : Command
     data class MoveLimit(val from: String, val to: String, val amountCents: Long?) : Command
     data class Plan(val style: PlanStyle) : Command
+    data class Teach(val thing: String, val category: String) : Command
     data class Afford(val input: AmountInput) : Command
 }
 
@@ -23,6 +24,9 @@ object CommandParser {
     private val budgetWord = Regex("""\b(cat[aeiou]g\w*|limits?|budgets?|adjust\w*|edit\w*|plans?|money|rebalanc\w*)\b""", RegexOption.IGNORE_CASE)
     private val savingWord = Regex("""\b(sav\w*|cheap\w*|frugal)\b""", RegexOption.IGNORE_CASE)
     private val comfortWord = Regex("""\b(co[mn]f(or|y)\w*|relax\w*|chill\w*)\b""", RegexOption.IGNORE_CASE)
+    private val fitWord = Regex("""\b(fit|fix|balance)\w*""", RegexOption.IGNORE_CASE)
+    private val teach = Regex("""^(.{2,30}?)\s+(?:counts? as|goes? (?:in|into|to|under)|belongs? (?:in|to)|is|are)\s+(?:a |an |the |my )?(.+?)(?:\s+category)?[.!]?$""", RegexOption.IGNORE_CASE)
+    private val questionStart = Regex("""^(does|do|is|are|should|can|would|will|what|which|how|where|why)\b""", RegexOption.IGNORE_CASE)
     private val removeWord = Regex("""\b(remove|delete|drop|get rid of|don'?t need|do not need|no more|stop tracking)\b""", RegexOption.IGNORE_CASE)
     private val addWord = Regex("""\b(add|create|new|make|start|track)\b""", RegexOption.IGNORE_CASE)
     private val moveFromTo = Regex("""\b(?:move|shift|transfer)\b.*?\bfrom\s+(.+?)\s+to\s+(.+)""", RegexOption.IGNORE_CASE)
@@ -40,7 +44,9 @@ object CommandParser {
         if (budgetWord.containsMatchIn(t)) {
             if (savingWord.containsMatchIn(t)) return Command.Plan(PlanStyle.SAVING)
             if (comfortWord.containsMatchIn(t)) return Command.Plan(PlanStyle.COMFORTABLE)
+            if (fitWord.containsMatchIn(t)) return Command.Plan(PlanStyle.FIT)
         }
+        teachCommand(t, categoryNames)?.let { return it }
         moveCommand(t, categoryNames)?.let { return it }
         if (removeWord.containsMatchIn(t)) return categoryIn(t, categoryNames)?.let { Command.RemoveCategory(it) }
         if (addWord.containsMatchIn(t) && catWord.containsMatchIn(t)) return addCommand(t)
@@ -72,6 +78,11 @@ object CommandParser {
                 val to = field("to")?.let { matchCategory(it, categoryNames) }
                 if (from != null && to != null && from != to) Command.MoveLimit(from, to, trustedAmount) else null
             }
+            "teach" -> {
+                val thing = field("thing")?.lowercase()?.takeIf { it.length in 2..30 }
+                val category = field("category")?.let { matchCategory(it, categoryNames) }
+                if (thing != null && category != null) Command.Teach(thing, category) else null
+            }
             "adjust" -> {
                 val name = field("name")?.let { matchCategory(it, categoryNames) }
                 when (field("direction")?.lowercase()) {
@@ -83,6 +94,7 @@ object CommandParser {
             "plan" -> when (field("style")?.lowercase()) {
                 "saving" -> Command.Plan(PlanStyle.SAVING)
                 "comfortable" -> Command.Plan(PlanStyle.COMFORTABLE)
+                "fit" -> Command.Plan(PlanStyle.FIT)
                 else -> null
             }
             else -> null
@@ -97,7 +109,8 @@ object CommandParser {
             "{\"action\":\"set\",\"name\":\"<existing category>\",\"amount\":<number>}\n" +
             "{\"action\":\"move\",\"from\":\"<existing category>\",\"to\":\"<existing category>\",\"amount\":<number or null>}\n" +
             "{\"action\":\"adjust\",\"name\":\"<existing category>\",\"direction\":\"up\" or \"down\",\"amount\":<number or null>}\n" +
-            "{\"action\":\"plan\",\"style\":\"saving\" or \"comfortable\"}\n" +
+            "{\"action\":\"plan\",\"style\":\"saving\" or \"comfortable\" or \"fit\"}\n" +
+            "{\"action\":\"teach\",\"thing\":\"<shop or item>\",\"category\":\"<existing category>\"}  (when they say where something belongs)\n" +
             "{\"action\":\"none\"}  (use this when they ask whether they can afford or buy something)\n" +
             "Existing categories: ${categoryNames.joinToString(", ")}.\n" +
             "Request: $userText"
@@ -119,6 +132,16 @@ object CommandParser {
         return words.indices.firstNotNullOfOrNull { i ->
             words.getOrNull(i + 1)?.let { matchCategory("${words[i]} $it", names) } ?: matchCategory(words[i], names)
         }
+    }
+
+    /** "oreos count as supermarket", "McDonalds is food". Questions ("does oreos count as food?") are left for chat. */
+    private fun teachCommand(text: String, names: List<String>): Command? {
+        if (text.endsWith("?") || questionStart.containsMatchIn(text)) return null
+        val m = teach.find(text) ?: return null
+        val category = matchCategory(m.groupValues[2].trim(), names) ?: return null
+        val thing = m.groupValues[1].trim().lowercase().removePrefix("the ").removePrefix("my ").trim()
+        if (thing.isEmpty() || thing.any { it.isDigit() } || matchCategory(thing, names) != null) return null
+        return Command.Teach(thing, category)
     }
 
     private fun moveCommand(text: String, names: List<String>): Command? {

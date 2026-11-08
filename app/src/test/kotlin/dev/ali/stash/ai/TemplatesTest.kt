@@ -30,4 +30,8 @@ class TemplatesTest {
         val r = AffordResult(Verdict.TIGHT, 4000, "Other", 3100, 9800, 10)
         assertTrue(Templates.prompt(r).contains(Templates.afford(r)))
     }
+
+    @Test fun oneDayIsSingular() {
+        assertEquals("Yes. You'd still have $95 left for Supermarket. That's about 1 day of laptop saving.", Templates.afford(AffordResult(Verdict.OK, 500, "Supermarket", 10000, 17000, 1)))
+    }
 }

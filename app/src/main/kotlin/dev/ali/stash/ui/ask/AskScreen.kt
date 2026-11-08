@@ -30,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,10 +47,17 @@ import dev.ali.stash.ui.theme.PillShape
 import dev.ali.stash.ui.theme.StashColors
 
 @Composable
-fun AskScreen(vm: AskViewModel) {
+fun AskScreen(vm: AskViewModel, prefill: String? = null, onPrefillUsed: () -> Unit = {}) {
     val state by vm.state.collectAsStateWithLifecycle()
     var input by rememberSaveable { mutableStateOf("") }
     val submit = { if (input.isNotBlank()) vm.ask(input) }
+    LaunchedEffect(prefill) {
+        if (prefill != null) {
+            input = prefill
+            vm.ask(prefill)
+            onPrefillUsed()
+        }
+    }
     val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { spoken ->
             input = spoken

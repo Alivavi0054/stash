@@ -3,6 +3,7 @@ package dev.ali.stash.ai
 /** Picks a friendly emoji for a new category name; ✨ when nothing fits. */
 object CategoryEmoji {
     private val table = listOf(
+        listOf("supermarket", "grocer", "market", "foodland", "target") to "🛒",
         listOf("gym", "fitness", "sport", "workout") to "🏋️",
         listOf("coffee", "cafe", "boba", "tea") to "☕",
         listOf("cloth", "shoe", "outfit") to "👕",

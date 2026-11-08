@@ -60,6 +60,7 @@ fun HomeScreen(
     suggest: (suspend (String) -> Long?)?,
     onReview: () -> Unit,
     onPayday: () -> Unit,
+    onFixLimits: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val loaded by vm.state.collectAsStateWithLifecycle()
@@ -80,6 +81,7 @@ fun HomeScreen(
         onReview = onReview,
         onPayday = onPayday,
         onEnableListener = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+        onFixLimits = onFixLimits,
     )
     if (sheetOpen) {
         val addVm = viewModel(key = "add-$sheetNonce") { AddViewModel(repo, suggest) }
@@ -97,8 +99,11 @@ fun HomeContent(
     onReview: () -> Unit = {},
     onPayday: () -> Unit = {},
     onEnableListener: () -> Unit = {},
+    onFixLimits: () -> Unit = {},
 ) {
     val s = state.summary
+    val limitsTotal = s.categories.sumOf { it.category.limitCents }
+    val overBudget = limitsTotal > s.periodMoneyCents
     val fabInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -117,8 +122,9 @@ fun HomeContent(
             val usedFraction = if (s.periodMoneyCents <= 0) 1f else s.spentCents.toFloat() / s.periodMoneyCents
             PillBar(usedFraction, StashColors.ink, trackColor = StashColors.track, height = 14.dp)
 
-            if (!state.listenerEnabled || state.reviewCount > 0 || !state.paydayLogged || state.feesCents != null) {
+            if (overBudget || !state.listenerEnabled || state.reviewCount > 0 || !state.paydayLogged || state.feesCents != null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (overBudget) Chip("Limits add up to ${formatUsd(limitsTotal)} · Fix", StashColors.family("tomato").container, StashColors.family("tomato").text, onFixLimits)
                     if (!state.listenerEnabled) Chip("Turn on Wallet logging", StashColors.family("tomato").container, StashColors.family("tomato").text, onEnableListener)
                     if (state.reviewCount > 0) Chip("Needs a look (${state.reviewCount})", StashColors.family("sunflower").container, StashColors.family("sunflower").text, onReview)
                     if (!state.paydayLogged) Chip("Log payday", StashColors.family("mint").container, StashColors.family("mint").text, onPayday)

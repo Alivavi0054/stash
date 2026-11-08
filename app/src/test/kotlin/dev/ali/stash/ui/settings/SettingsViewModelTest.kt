@@ -21,7 +21,8 @@ class SettingsViewModelTest {
     }
 
     @Test fun rateRoundTrip() = runTest {
-        vm.setRate("1.72")
+        vm.setRate("1.72") // 300 ₼ is then $174.42, so the $176 of default limits must shrink first
+        vm.setLimit(2, "80")
         assertTrue(vm.save())
         assertEquals(172L, repo.settingsNow.rateQepikPerUsd)
     }
@@ -39,7 +40,7 @@ class SettingsViewModelTest {
     }
 
     @Test fun editsLimitGoalAndAddsCategory() = runTest {
-        vm.setLimit(2, "100")
+        vm.setLimit(2, "60")
         vm.setGoal("900")
         vm.setGoalCurrency(Currency.USD)
         vm.addCategory()
@@ -47,7 +48,7 @@ class SettingsViewModelTest {
         vm.setName(newId, "Gym")
         vm.setLimit(newId, "20")
         assertTrue(vm.save())
-        assertEquals(10000L, repo.categoriesFlow.value.single { it.id == 2L }.limitCents)
+        assertEquals(6000L, repo.categoriesFlow.value.single { it.id == 2L }.limitCents)
         assertEquals(90000L, repo.settingsNow.goalMinor)
         assertEquals(Currency.USD, repo.settingsNow.goalCurrency)
         assertEquals(2000L, repo.categoriesFlow.value.single { it.name == "Gym" }.limitCents)
@@ -62,5 +63,12 @@ class SettingsViewModelTest {
     @Test fun deletingMovesToOther() = runTest {
         vm.delete(3)
         assertTrue(repo.categoriesFlow.value.none { it.id == 3L })
+    }
+
+    @Test fun limitsCannotExceedMonthlyMoney() = runTest {
+        vm.setLimit(2, "150")
+        assertFalse(vm.save())
+        assertEquals("Your limits add up to $238, more than the $176.47 you get. Lower some first.", vm.state.value.totalError)
+        assertEquals(8800L, repo.categoriesFlow.value.single { it.id == 2L }.limitCents)
     }
 }

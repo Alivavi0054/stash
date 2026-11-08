@@ -80,4 +80,17 @@ class CommandParserTest {
         assertEquals(Command.Afford(AmountInput(1000, "can I buy more food for")), p("can I buy more food for 10"))
         assertEquals(Command.AdjustLimit("Food", up = true, amountCents = 500), CommandParser.fromAiJson("""{"action":"adjust","name":"food","direction":"up","amount":5}""", "bump food 5", names))
     }
+
+    @Test fun teachWhereThingsGo() {
+        val withSuper = names + "Supermarket"
+        assertEquals(Command.Teach("oreos", "Supermarket"), CommandParser.parseRules("oreos count as supermarket", withSuper))
+        assertEquals(Command.Teach("mcdonalds", "Food"), CommandParser.parseRules("McDonalds is food", withSuper))
+        assertEquals(Command.Teach("target", "Supermarket"), CommandParser.parseRules("target goes in supermarket", withSuper))
+        assertNull(CommandParser.parseRules("does oreos count as food?", withSuper))
+    }
+
+    @Test fun fitBudget() {
+        assertEquals(Command.Plan(PlanStyle.FIT), p("fit my limits to my money"))
+        assertEquals(Command.Plan(PlanStyle.FIT), p("fix my budget"))
+    }
 }
