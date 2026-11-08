@@ -91,6 +91,10 @@ dependencies {
   androidTestImplementation(libs.androidx.room.testing)
   androidTestImplementation(libs.kotlinx.coroutines.test)
 
+  // On-device AI
+  implementation(libs.litertlm.android)
+  implementation(libs.androidx.lifecycle.process)
+
   // Navigation
   implementation(libs.androidx.navigation3.ui)
   implementation(libs.androidx.navigation3.runtime)

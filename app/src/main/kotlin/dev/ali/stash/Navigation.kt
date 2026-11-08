@@ -58,7 +58,7 @@ fun MainNavigation() {
                     HomeScreen(
                         vm = viewModel { HomeViewModel(container.repository) },
                         repo = container.repository,
-                        suggest = null,
+                        suggest = container.categorizer::categorize,
                         onReview = { backStack.add(Review) },
                         onPayday = {},
                     )
