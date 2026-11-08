@@ -18,6 +18,7 @@ class Notifier(private val context: Context) {
                 NotificationChannel(CH_ALERTS, "Budget alerts", NotificationManager.IMPORTANCE_DEFAULT),
                 NotificationChannel(CH_WALLET, "New shops", NotificationManager.IMPORTANCE_DEFAULT),
                 NotificationChannel(CH_PAYDAY, "Payday", NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(CH_RECAP, "Weekly recap", NotificationManager.IMPORTANCE_LOW),
             ),
         )
     }
@@ -33,6 +34,20 @@ class Notifier(private val context: Context) {
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setContentIntent(openApp(OPEN_PAYDAY))
+                .setAutoCancel(true)
+                .build(),
+        )
+    }
+
+    fun recap(text: String) {
+        post(
+            ID_RECAP,
+            NotificationCompat.Builder(context, CH_RECAP)
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentTitle("Your week")
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(openApp(OPEN_HOME))
                 .setAutoCancel(true)
                 .build(),
         )
@@ -61,9 +76,12 @@ class Notifier(private val context: Context) {
         const val CH_ALERTS = "alerts"
         const val CH_WALLET = "wallet"
         const val CH_PAYDAY = "payday"
+        const val CH_RECAP = "recap"
         const val EXTRA_OPEN = "open"
         const val OPEN_PAYDAY = "payday"
         const val OPEN_REVIEW = "review"
+        const val OPEN_HOME = "home"
         private const val ID_PAYDAY = 1
+        private const val ID_RECAP = 2
     }
 }

@@ -3,7 +3,10 @@ package dev.ali.stash.work
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import dev.ali.stash.budget.BudgetEngine
+import dev.ali.stash.budget.Pace
 import dev.ali.stash.container
+import dev.ali.stash.money.Period
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 
@@ -25,6 +28,13 @@ class DailyWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         if (shouldNotifyPayday(today, s.paydayDay, logged, last)) {
             c.notifier.payday(s.reminders)
             repo.updateSettings { it.copy(lastPaydayNotifiedEpochDay = today.toEpochDay(), reminders = emptySet()) }
+        }
+        if (WeeklyRecap.isDue(today, s.lastRecapEpochDay)) {
+            val cats = repo.categories().first()
+            val week = repo.transactionsIn(Period(today.minusDays(6), today.plusDays(1))).first()
+            val summary = BudgetEngine.summarize(cats, repo.transactionsIn(period).first(), repo.periodMoneyCents(period).first())
+            WeeklyRecap.text(week, cats, Pace.dailyAllowance(summary.leftCents, today, period))?.let { c.notifier.recap(it) }
+            repo.updateSettings { it.copy(lastRecapEpochDay = today.toEpochDay()) }
         }
         return Result.success()
     }

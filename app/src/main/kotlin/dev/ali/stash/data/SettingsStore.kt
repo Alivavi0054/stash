@@ -22,6 +22,7 @@ data class Settings(
     val reminders: Set<String> = emptySet(),
     val lastWalletEventMillis: Long = 0,
     val lastPaydayNotifiedEpochDay: Long = 0,
+    val lastRecapEpochDay: Long = 0,
 )
 
 class SettingsStore(private val store: DataStore<Preferences>) {
@@ -40,6 +41,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             prefs[REMINDERS] = s.reminders
             prefs[LAST_WALLET] = s.lastWalletEventMillis
             prefs[LAST_PAYDAY_NOTIFIED] = s.lastPaydayNotifiedEpochDay
+            prefs[LAST_RECAP] = s.lastRecapEpochDay
         }
     }
 
@@ -56,6 +58,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             reminders = this[REMINDERS] ?: d.reminders,
             lastWalletEventMillis = this[LAST_WALLET] ?: d.lastWalletEventMillis,
             lastPaydayNotifiedEpochDay = this[LAST_PAYDAY_NOTIFIED] ?: d.lastPaydayNotifiedEpochDay,
+            lastRecapEpochDay = this[LAST_RECAP] ?: d.lastRecapEpochDay,
         )
     }
 
@@ -70,5 +73,6 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val REMINDERS = stringSetPreferencesKey("reminders")
         val LAST_WALLET = longPreferencesKey("last_wallet_event_millis")
         val LAST_PAYDAY_NOTIFIED = longPreferencesKey("last_payday_notified_epoch_day")
+        val LAST_RECAP = longPreferencesKey("last_recap_epoch_day")
     }
 }
