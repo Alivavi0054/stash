@@ -1,11 +1,13 @@
 package dev.ali.stash.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -21,7 +23,8 @@ fun PillBar(
     trackColor: Color = Color.White.copy(alpha = 0.55f),
     height: Dp = 10.dp,
 ) {
+    val animated by animateFloatAsState(fraction.coerceIn(0f, 1f), barSpec(rememberReduceMotion()), label = "bar")
     Box(modifier.fillMaxWidth().height(height).clip(PillShape).background(trackColor)) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().clip(PillShape).background(barColor))
+        Box(Modifier.fillMaxWidth(animated).fillMaxHeight().clip(PillShape).background(barColor))
     }
 }

@@ -45,6 +45,7 @@ import dev.ali.stash.ui.add.AddSheet
 import dev.ali.stash.ui.add.AddViewModel
 import dev.ali.stash.ui.components.CategoryCard
 import dev.ali.stash.ui.components.PillBar
+import dev.ali.stash.ui.components.pressScale
 import dev.ali.stash.ui.theme.FabShape
 import dev.ali.stash.ui.theme.PillShape
 import dev.ali.stash.ui.theme.StashColors
@@ -98,6 +99,7 @@ fun HomeContent(
     onEnableListener: () -> Unit = {},
 ) {
     val s = state.summary
+    val fabInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -135,10 +137,11 @@ fun HomeContent(
         }
         FloatingActionButton(
             onClick = onAdd,
+            interactionSource = fabInteraction,
             shape = FabShape,
             containerColor = StashColors.family("tomato").bar,
             contentColor = Color.White,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).size(56.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).size(56.dp).pressScale(fabInteraction, dev.ali.stash.ui.components.rememberReduceMotion()),
         ) { Text("+", style = MaterialTheme.typography.headlineSmall) }
     }
 }
