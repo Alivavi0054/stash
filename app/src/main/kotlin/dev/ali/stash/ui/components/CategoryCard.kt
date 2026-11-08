@@ -28,7 +28,7 @@ import dev.ali.stash.ui.theme.CardShape
 import dev.ali.stash.ui.theme.StashColors
 
 @Composable
-fun CategoryCard(status: CategoryStatus, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
+fun CategoryCard(status: CategoryStatus, modifier: Modifier = Modifier, paceNote: String? = null, onClick: () -> Unit = {}) {
     val fam = StashColors.family(status.category.colorKey)
     val flagged = status.level != Level.OK
     val interaction = remember { MutableInteractionSource() }
@@ -63,7 +63,7 @@ fun CategoryCard(status: CategoryStatus, modifier: Modifier = Modifier, onClick:
             } else {
                 Text("Limit reached", style = MaterialTheme.typography.labelMedium, color = fam.text)
             }
-            Level.OK -> Unit
+            Level.OK -> paceNote?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = fam.text) }
         }
     }
 }

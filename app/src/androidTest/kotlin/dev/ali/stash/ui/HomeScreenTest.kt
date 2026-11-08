@@ -54,4 +54,10 @@ class HomeScreenTest {
         rule.onNodeWithText("Log payday").assertExists()
         rule.onNodeWithText("Turn on Wallet logging").assertExists()
     }
+
+    @Test fun showsDailyAllowanceAndPace() {
+        rule.setContent { StashTheme { HomeContent(mockupState(), {}, {}) } }
+        rule.onNodeWithText("≈ $4.26 a day for 23 days").assertExists()
+        rule.onNodeWithText("At this pace, runs out Nov 17").assertExists()
+    }
 }

@@ -38,6 +38,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.ali.stash.budget.Pace
 import dev.ali.stash.data.StashData
 import dev.ali.stash.data.TransactionEntity
 import dev.ali.stash.money.formatUsd
@@ -49,6 +50,7 @@ import dev.ali.stash.ui.components.pressScale
 import dev.ali.stash.ui.theme.FabShape
 import dev.ali.stash.ui.theme.PillShape
 import dev.ali.stash.ui.theme.StashColors
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -121,6 +123,12 @@ fun HomeContent(
             }
             val usedFraction = if (s.periodMoneyCents <= 0) 1f else s.spentCents.toFloat() / s.periodMoneyCents
             PillBar(usedFraction, StashColors.ink, trackColor = StashColors.track, height = 14.dp)
+            val allowance = Pace.dailyAllowance(s.leftCents, state.today, state.period)
+            Text(
+                "≈ ${formatUsd(allowance.perDayCents)} a day for ${allowance.daysLeft} ${if (allowance.daysLeft == 1) "day" else "days"}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = StashColors.muted,
+            )
 
             if (overBudget || !state.listenerEnabled || state.reviewCount > 0 || !state.paydayLogged || state.feesCents != null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -132,7 +140,11 @@ fun HomeContent(
                 }
             }
 
-            s.categories.forEach { CategoryCard(it) }
+            val dayFmt = DateTimeFormatter.ofPattern("MMM d", Locale.US)
+            s.categories.forEach { st ->
+                val runOut = Pace.runOutDate(st.spentCents, st.category.limitCents, state.today, state.period)
+                CategoryCard(st, paceNote = runOut?.let { "At this pace, runs out ${it.format(dayFmt)}" })
+            }
 
             if (state.recent.isNotEmpty()) {
                 Text("Recent", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
