@@ -153,8 +153,14 @@ fun AskScreen(vm: AskViewModel, prefill: String? = null, onPrefillUsed: () -> Un
         }
 
         state.confirmation?.let {
-            Text(it, style = MaterialTheme.typography.titleMedium, color = StashColors.family("mint").text,
-                modifier = Modifier.fillMaxWidth().clip(CardShape).background(StashColors.family("mint").container).padding(16.dp))
+            val mint = StashColors.family("mint")
+            Row(
+                Modifier.fillMaxWidth().clip(CardShape).background(mint.container).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                Text(it, style = MaterialTheme.typography.titleMedium, color = mint.text, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
+                if (state.canUndo) androidx.compose.material3.TextButton(onClick = vm::undo) { Text("Undo", color = mint.text) }
+            }
         }
 
         if (state.thinking) Text("Thinking…", style = MaterialTheme.typography.bodyMedium, color = StashColors.muted)

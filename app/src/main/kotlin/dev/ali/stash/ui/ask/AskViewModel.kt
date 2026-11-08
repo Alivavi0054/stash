@@ -47,6 +47,7 @@ data class AskState(
     val confirmation: String? = null,
     val proposal: Proposal? = null,
     val chatReply: String? = null,
+    val canUndo: Boolean = false,
 )
 
 /** A change Stash wants to make; nothing happens until the owner taps Apply. */
@@ -63,6 +64,8 @@ class AskViewModel(
     private var checkedCategory: CategoryEntity? = null
 
     private var pendingChange: (suspend () -> String)? = null
+    private var pendingUndoable = false
+    private var undoSnapshot: List<CategoryEntity>? = null
 
     /** Understands commands (add/remove/set/plan) and price checks. Clear commands skip the model. */
     fun ask(text: String) {
@@ -105,7 +108,30 @@ class AskViewModel(
     fun apply() {
         val change = pendingChange ?: return
         pendingChange = null
-        viewModelScope.launch { _state.value = AskState(confirmation = change()) }
+        val undoable = pendingUndoable
+        viewModelScope.launch {
+            val before = repo.categories().first()
+            val message = change()
+            undoSnapshot = if (undoable) before else null
+            _state.value = AskState(confirmation = message, canUndo = undoable)
+        }
+    }
+
+    /** Puts every limit back the way it was before the last applied change, and removes a category it added. */
+    fun undo() {
+        val snapshot = undoSnapshot ?: return
+        undoSnapshot = null
+        viewModelScope.launch {
+            val byId = snapshot.associateBy { it.id }
+            repo.categories().first().forEach { c ->
+                val old = byId[c.id]
+                when {
+                    old == null -> repo.deleteCategory(c.id)
+                    old.limitCents != c.limitCents -> repo.upsertCategory(old)
+                }
+            }
+            _state.value = AskState(confirmation = "Undone")
+        }
     }
 
     fun cancel() {
@@ -124,7 +150,7 @@ class AskViewModel(
                     _state.value = AskState(question = q, error = "Other can't be removed. It catches everything else.")
                     return
                 }
-                show(q, Proposal("Remove ${c.emoji} ${c.name}?", listOf("Its spending moves to Other."))) {
+                show(q, Proposal("Remove ${c.emoji} ${c.name}?", listOf("Its spending moves to Other. This can't be undone.")), undoable = false) {
                     repo.deleteCategory(c.id)
                     "Removed ${c.name}"
                 }
@@ -152,7 +178,7 @@ class AskViewModel(
             }
             is Command.Teach -> {
                 val c = byName(command.category)
-                show(q, Proposal("Count ${command.thing} as ${c.emoji} ${c.name}?", listOf("Stash will put ${command.thing} in ${c.name} from now on."))) {
+                show(q, Proposal("Count ${command.thing} as ${c.emoji} ${c.name}?", listOf("Stash will put ${command.thing} in ${c.name} from now on.")), undoable = false) {
                     repo.saveShopRule(normalizeMerchant(command.thing), c.id)
                     "Got it: ${command.thing} go in ${c.name}"
                 }
@@ -232,8 +258,9 @@ class AskViewModel(
         }
     }
 
-    private fun show(question: String?, proposal: Proposal, change: suspend () -> String) {
+    private fun show(question: String?, proposal: Proposal, undoable: Boolean = true, change: suspend () -> String) {
         pendingChange = change
+        pendingUndoable = undoable
         _state.value = AskState(question = question, proposal = proposal)
     }
 

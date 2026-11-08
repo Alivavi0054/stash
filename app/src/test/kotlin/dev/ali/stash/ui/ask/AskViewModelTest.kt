@@ -9,6 +9,7 @@ import dev.ali.stash.data.Source
 import dev.ali.stash.data.TransactionEntity
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -213,5 +214,29 @@ class AskViewModelTest {
         assertEquals("Total $174 of the $176.47 you get", vm.state.value.proposal!!.footer)
         vm.apply()
         assertTrue(repo.categoriesFlow.value.sumOf { it.limitCents } <= 17647)
+    }
+
+    @Test fun undoRestoresLimits() = runTest {
+        vm.ask("make food 100")
+        vm.apply()
+        assertTrue(vm.state.value.canUndo)
+        vm.undo()
+        assertEquals(mapOf("Food" to 8800L, "Games" to 2900L, "Transport" to 2400L, "Other" to 3500L), repo.categoriesFlow.value.associate { it.name to it.limitCents })
+        assertEquals("Undone", vm.state.value.confirmation)
+        assertFalse(vm.state.value.canUndo)
+    }
+
+    @Test fun undoRemovesAnAddedCategory() = runTest {
+        vm.ask("add a category for gym 20")
+        vm.apply()
+        vm.undo()
+        assertTrue(repo.categoriesFlow.value.none { it.name == "Gym" })
+        assertEquals(17600L, repo.categoriesFlow.value.sumOf { it.limitCents })
+    }
+
+    @Test fun removeCannotBeUndone() = runTest {
+        vm.ask("remove games")
+        vm.apply()
+        assertFalse(vm.state.value.canUndo)
     }
 }
