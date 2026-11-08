@@ -68,4 +68,16 @@ class CommandParserTest {
         assertEquals(Command.MoveLimit("Games", "Food", 1000), p("lower games and raise food by 10"))
         assertEquals(Command.MoveLimit("Food", "Games", null), CommandParser.fromAiJson("""{"action":"move","from":"food","to":"gaming","amount":null}""", "shift some food money to games", names))
     }
+
+    @Test fun raiseOrLowerOneCategory() {
+        val withSuper = names + "Supermarket"
+        assertEquals(
+            Command.AdjustLimit("Supermarket", up = true, amountCents = null),
+            CommandParser.parseRules("does oreos from the supermarket count as food? the supermarket is lower so make supermarket higher", withSuper),
+        )
+        assertEquals(Command.AdjustLimit("Food", up = false, amountCents = 1000), p("lower food by 10"))
+        assertEquals(Command.AdjustLimit("Games", up = true, amountCents = null), p("increase games"))
+        assertEquals(Command.Afford(AmountInput(1000, "can I buy more food for")), p("can I buy more food for 10"))
+        assertEquals(Command.AdjustLimit("Food", up = true, amountCents = 500), CommandParser.fromAiJson("""{"action":"adjust","name":"food","direction":"up","amount":5}""", "bump food 5", names))
+    }
 }

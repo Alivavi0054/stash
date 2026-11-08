@@ -1,5 +1,10 @@
 package dev.ali.stash.ui.ask
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,6 +50,12 @@ fun AskScreen(vm: AskViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     var input by rememberSaveable { mutableStateOf("") }
     val submit = { if (input.isNotBlank()) vm.ask(input) }
+    val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { spoken ->
+            input = spoken
+            vm.ask(spoken)
+        }
+    }
 
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -65,12 +76,28 @@ fun AskScreen(vm: AskViewModel) {
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = StashColors.ink, unfocusedContainerColor = Color.White, focusedContainerColor = Color.White),
             modifier = Modifier.fillMaxWidth(),
         )
-        Button(
-            onClick = submit,
-            shape = PillShape,
-            colors = ButtonDefaults.buttonColors(containerColor = StashColors.ink, contentColor = StashColors.background),
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) { Text("Send", style = MaterialTheme.typography.titleMedium) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = {
+                    val speak = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        .putExtra(RecognizerIntent.EXTRA_PROMPT, "Tell Stash what to do")
+                    try {
+                        voice.launch(speak)
+                    } catch (_: ActivityNotFoundException) {
+                        // No speech service on this phone; the keyboard mic still works.
+                    }
+                },
+                shape = PillShape,
+                modifier = Modifier.height(52.dp),
+            ) { Text("🎤", style = MaterialTheme.typography.titleMedium) }
+            Button(
+                onClick = submit,
+                shape = PillShape,
+                colors = ButtonDefaults.buttonColors(containerColor = StashColors.ink, contentColor = StashColors.background),
+                modifier = Modifier.weight(1f).height(52.dp),
+            ) { Text("Send", style = MaterialTheme.typography.titleMedium) }
+        }
 
         state.question?.let { q ->
             Text(q, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(StashColors.track).padding(horizontal = 14.dp, vertical = 10.dp))

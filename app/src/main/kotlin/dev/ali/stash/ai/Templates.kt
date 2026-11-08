@@ -29,7 +29,8 @@ object Templates {
 
     fun chatPrompt(question: String, facts: List<String>): String =
         "You are Stash, a friendly budgeting helper for a student. Answer the question in at most 3 short sentences. " +
-            "Only use numbers that appear in these facts, and never invent amounts. Facts:\n" +
+            "Only use numbers that appear in these facts, and never invent amounts. " +
+            "You cannot change the budget yourself, so never say you changed, will change, or fixed anything. Facts:\n" +
             facts.joinToString("\n") + "\nQuestion: $question"
 
     fun categoryPrompt(merchant: String, names: List<String>): String =

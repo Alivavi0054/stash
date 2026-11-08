@@ -34,4 +34,12 @@ class AiGuardTest {
         assertTrue(AiGuard.acceptPhrase("One. Two. Three.", emptyList(), maxSentences = 3))
         assertFalse(AiGuard.acceptPhrase("One. Two. Three. Four.", emptyList(), maxSentences = 3))
     }
+
+    @Test fun chatRepliesMayNotClaimActions() {
+        assertTrue(AiGuard.claimsAction("I've increased your Supermarket limit."))
+        assertTrue(AiGuard.claimsAction("Yes, that will fix it."))
+        assertTrue(AiGuard.claimsAction("I updated the budget for you"))
+        assertFalse(AiGuard.claimsAction("Oreos are a snack, so they go in Supermarket."))
+        assertFalse(AiGuard.claimsAction("If you raise Supermarket, Food stays the same."))
+    }
 }

@@ -160,4 +160,20 @@ class AskViewModelTest {
         vm.ask("move 100 from games to food")
         assertEquals("Games only has $29 to move.", vm.state.value.error)
     }
+
+    @Test fun raiseWithoutAmountAddsTwentyPercentAndWarnsWhenOverMoney() = runTest {
+        vm.ask("make food higher")
+        val p = vm.state.value.proposal!!
+        assertEquals("Raise Food's limit?", p.title)
+        assertEquals(listOf("🍔 Food  $88 → $106"), p.lines)
+        assertEquals("Your limits would add up to $194, more than the $176.47 you get.", p.footer)
+        vm.apply()
+        assertEquals(10600L, repo.categoriesFlow.value.single { it.name == "Food" }.limitCents)
+    }
+
+    @Test fun chatThatClaimsAnActionIsRejected() = runTest {
+        assistant.next = "Sure, I've increased Food for you."
+        vm.ask("does candy count as food?")
+        assertEquals(null, vm.state.value.chatReply)
+    }
 }

@@ -94,7 +94,7 @@ class AskViewModel(
             "${s.category.emoji} ${s.category.name}: limit ${formatUsd(s.category.limitCents)}, spent ${formatUsd(s.spentCents)}, left ${formatUsd(s.leftCents)}"
         } + "Money left this month: ${formatUsd(summary.leftCents)} of ${formatUsd(summary.periodMoneyCents)}"
         val reply = assistant.phrase(Templates.chatPrompt(question, facts))?.trim()
-        return if (AiGuard.acceptPhrase(reply, facts + question, maxSentences = 3)) AskState(question = question, chatReply = reply)
+        return if (reply != null && !AiGuard.claimsAction(reply) && AiGuard.acceptPhrase(reply, facts + question, maxSentences = 3)) AskState(question = question, chatReply = reply)
         else AskState(question = question, error = HELP)
     }
 
@@ -144,6 +144,18 @@ class AskViewModel(
                 show(q, Proposal("Change ${c.name}'s limit?", listOf(line(c, command.limitCents)))) {
                     repo.upsertCategory(c.copy(limitCents = command.limitCents))
                     "${c.name} is now ${formatUsd(command.limitCents)} a month"
+                }
+            }
+            is Command.AdjustLimit -> {
+                val c = byName(command.name)
+                val step = command.amountCents ?: if (command.up) (c.limitCents * 20 + 9_999) / 10_000 * 100 else c.limitCents * 20 / 10_000 * 100
+                val newLimit = if (command.up) c.limitCents + maxOf(step, 100) else maxOf(c.limitCents - maxOf(step, 100), 0)
+                val money = repo.periodMoneyCents(repo.currentPeriod().first()).first()
+                val total = cats.sumOf { it.limitCents } - c.limitCents + newLimit
+                val footer = if (total > money) "Your limits would add up to ${formatUsd(total)}, more than the ${formatUsd(money)} you get." else null
+                show(q, Proposal("${if (command.up) "Raise" else "Lower"} ${c.name}'s limit?", listOf(line(c, newLimit)), footer)) {
+                    repo.upsertCategory(c.copy(limitCents = newLimit))
+                    "${c.name} is now ${formatUsd(newLimit)} a month"
                 }
             }
             is Command.MoveLimit -> {
