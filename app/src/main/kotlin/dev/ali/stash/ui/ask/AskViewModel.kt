@@ -10,7 +10,9 @@ import dev.ali.stash.budget.AffordCalculator
 import dev.ali.stash.budget.BudgetEngine
 import dev.ali.stash.budget.Verdict
 import dev.ali.stash.data.CategoryEntity
+import dev.ali.stash.data.Source
 import dev.ali.stash.data.StashData
+import dev.ali.stash.data.TransactionEntity
 import dev.ali.stash.money.AmountInput
 import dev.ali.stash.money.formatUsd
 import dev.ali.stash.money.parseAmountInput
@@ -33,6 +35,7 @@ data class AskState(
     val error: String? = null,
     val nextPaydayLabel: String = "",
     val reminderSaved: Boolean = false,
+    val confirmation: String? = null,
 )
 
 class AskViewModel(
@@ -43,6 +46,7 @@ class AskViewModel(
     private val _state = MutableStateFlow(AskState())
     val state: StateFlow<AskState> = _state
     private var pending: AmountInput? = null
+    private var checkedCategory: CategoryEntity? = null
 
     fun ask(text: String) {
         val input = parseAmountInput(text)
@@ -73,6 +77,27 @@ class AskViewModel(
         }
     }
 
+    /** Records the purchase in the category that was checked, then resets the screen. */
+    fun buy() {
+        val p = pending ?: return
+        val c = checkedCategory ?: return
+        viewModelScope.launch {
+            repo.addTransaction(
+                TransactionEntity(
+                    amountCents = p.amountCents,
+                    merchant = p.note.ifBlank { c.name },
+                    note = p.note,
+                    categoryId = c.id,
+                    source = Source.MANUAL,
+                    timestampMillis = repo.now(),
+                ),
+            )
+            pending = null
+            checkedCategory = null
+            _state.value = AskState(confirmation = "Logged ${formatUsd(p.amountCents)} in ${c.name}")
+        }
+    }
+
     fun clear() {
         pending = null
         _state.value = AskState()
@@ -84,6 +109,7 @@ class AskViewModel(
         val settings = repo.settings.first()
         val summary = BudgetEngine.summarize(repo.categories().first(), repo.transactionsIn(period).first(), repo.periodMoneyCents(period).first())
         val status = summary.categories.firstOrNull { it.category.id == categoryId } ?: return
+        checkedCategory = status.category
         val r = AffordCalculator.check(p.amountCents, status, summary, settings.rateQepikPerUsd, settings.monthlySavedQepik)
         val template = Templates.afford(r)
         val ai = if (assistant.isReady) assistant.phrase(Templates.prompt(r)) else null

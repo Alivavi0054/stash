@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.ali.stash.budget.Verdict
 import dev.ali.stash.ui.theme.CardShape
 import dev.ali.stash.ui.theme.PillShape
 import dev.ali.stash.ui.theme.StashColors
@@ -90,6 +91,11 @@ fun AskScreen(vm: AskViewModel) {
             }
         }
 
+        state.confirmation?.let {
+            Text(it, style = MaterialTheme.typography.titleMedium, color = StashColors.family("mint").text,
+                modifier = Modifier.fillMaxWidth().clip(CardShape).background(StashColors.family("mint").container).padding(16.dp))
+        }
+
         if (state.thinking) Text("Thinking…", style = MaterialTheme.typography.bodyMedium, color = StashColors.muted)
 
         state.answer?.let { answer ->
@@ -108,8 +114,8 @@ fun AskScreen(vm: AskViewModel) {
                     colors = ButtonDefaults.buttonColors(containerColor = StashColors.ink, contentColor = StashColors.background),
                     modifier = Modifier.weight(1f),
                 ) { Text(if (state.reminderSaved) "Reminder set" else "Remind me ${state.nextPaydayLabel}") }
-                OutlinedButton(onClick = { input = ""; vm.clear() }, shape = PillShape, modifier = Modifier.weight(1f)) {
-                    Text("Buy anyway", color = StashColors.ink)
+                OutlinedButton(onClick = { input = ""; vm.buy() }, shape = PillShape, modifier = Modifier.weight(1f)) {
+                    Text(if (state.verdict == Verdict.OK) "Buy it" else "Buy anyway", color = StashColors.ink)
                 }
             }
         }

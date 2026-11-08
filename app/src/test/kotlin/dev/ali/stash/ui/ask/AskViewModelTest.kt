@@ -57,4 +57,18 @@ class AskViewModelTest {
         assertEquals(false, vm.state.value.needsCategory)
         assertEquals(Verdict.TIGHT, vm.state.value.verdict)
     }
+
+    @Test fun buyLogsSpendingInCheckedCategory() = runTest {
+        vm.ask("10 burger")
+        vm.pickCategory(2)
+        assertEquals(Verdict.OK, vm.state.value.verdict)
+        vm.buy()
+        val t = repo.added.last()
+        assertEquals(1000L, t.amountCents)
+        assertEquals(2L, t.categoryId)
+        assertEquals("burger", t.merchant)
+        assertEquals(Source.MANUAL, t.source)
+        assertEquals("Logged $10 in Food", vm.state.value.confirmation)
+        assertEquals(null, vm.state.value.answer)
+    }
 }
