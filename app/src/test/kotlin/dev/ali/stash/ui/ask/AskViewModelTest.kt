@@ -130,4 +130,19 @@ class AskViewModelTest {
         vm.ask("i wanna keep tabs on coffee, like 15 bucks")
         assertEquals("Add ☕ Coffee, $15 a month?", vm.state.value.proposal!!.title)
     }
+
+    @Test fun answersFreeQuestionsWithAi() = runTest {
+        assistant.next = "Hershey's is a snack, so it goes in Food. You have $88 for Food this month."
+        vm.ask("when I buy Hershey's from the supermarket, does it count as food or supermarket?")
+        assertEquals("Hershey's is a snack, so it goes in Food. You have $88 for Food this month.", vm.state.value.chatReply)
+        assertEquals(null, vm.state.value.error)
+        assertEquals(null, vm.state.value.answer)
+    }
+
+    @Test fun freeAnswerWithInventedNumberFallsBackToHelp() = runTest {
+        assistant.next = "Put it in Food, you have $500 left."
+        vm.ask("does candy count as food?")
+        assertEquals(null, vm.state.value.chatReply)
+        assertTrue(vm.state.value.error!!.startsWith("Try"))
+    }
 }

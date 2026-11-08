@@ -29,4 +29,9 @@ class AiGuardTest {
         assertTrue(AiGuard.acceptPhrase("You'd still have $31.50 for Food.", listOf("$31.50")))
         assertFalse(AiGuard.acceptPhrase("You'd still have $31.50 for Food.", listOf("$31")))
     }
+
+    @Test fun longerAnswersWhenAllowed() {
+        assertTrue(AiGuard.acceptPhrase("One. Two. Three.", emptyList(), maxSentences = 3))
+        assertFalse(AiGuard.acceptPhrase("One. Two. Three. Four.", emptyList(), maxSentences = 3))
+    }
 }

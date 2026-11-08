@@ -27,6 +27,11 @@ object Templates {
             "Keep every amount exactly as written and do not add any other numbers. Reply with only the rewritten message.\n" +
             "Message: ${afford(r)}"
 
+    fun chatPrompt(question: String, facts: List<String>): String =
+        "You are Stash, a friendly budgeting helper for a student. Answer the question in at most 3 short sentences. " +
+            "Only use numbers that appear in these facts, and never invent amounts. Facts:\n" +
+            facts.joinToString("\n") + "\nQuestion: $question"
+
     fun categoryPrompt(merchant: String, names: List<String>): String =
         "Which spending category fits the shop \"$merchant\" best? Categories: ${names.joinToString(", ")}. " +
             "Answer with only one category name from the list."

@@ -91,6 +91,11 @@ fun AskScreen(vm: AskViewModel) {
             }
         }
 
+        state.chatReply?.let {
+            Text(it, style = MaterialTheme.typography.bodyLarge, color = StashColors.family("sky").text,
+                modifier = Modifier.fillMaxWidth().clip(CardShape).background(StashColors.family("sky").container).padding(16.dp))
+        }
+
         state.proposal?.let { p ->
             val sky = StashColors.family("sky")
             Column(

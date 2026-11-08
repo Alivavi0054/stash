@@ -10,9 +10,9 @@ object AiGuard {
         return names.firstOrNull { it.equals(cleaned, ignoreCase = true) }
     }
 
-    fun acceptPhrase(raw: String?, facts: List<String>): Boolean {
+    fun acceptPhrase(raw: String?, facts: List<String>, maxSentences: Int = 2): Boolean {
         if (raw.isNullOrBlank()) return false
-        if (raw.split(sentenceEnd).count { it.isNotBlank() } > 2) return false
+        if (raw.split(sentenceEnd).count { it.isNotBlank() } > maxSentences) return false
         val allowed = facts.flatMap { f -> number.findAll(f).map { it.value } }.toSet()
         return number.findAll(raw).all { it.value in allowed }
     }

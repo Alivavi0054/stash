@@ -44,6 +44,7 @@ data class AskState(
     val reminderSaved: Boolean = false,
     val confirmation: String? = null,
     val proposal: Proposal? = null,
+    val chatReply: String? = null,
 )
 
 /** A change Stash wants to make; nothing happens until the owner taps Apply. */
@@ -77,11 +78,24 @@ class AskViewModel(
                 ai ?: rules
             }
             when (command) {
-                null -> _state.value = AskState(question = t, error = HELP)
+                null -> _state.value = chat(t, cats)
                 is Command.Afford -> startAfford(command.input, cats)
                 else -> propose(command, cats)
             }
         }
+    }
+
+    /** Free questions ("does candy count as food?") answered by the model from the owner's real numbers. */
+    private suspend fun chat(question: String, cats: List<CategoryEntity>): AskState {
+        if (!assistant.isReady) return AskState(question = question, error = HELP)
+        val period = repo.currentPeriod().first()
+        val summary = BudgetEngine.summarize(cats, repo.transactionsIn(period).first(), repo.periodMoneyCents(period).first())
+        val facts = summary.categories.map { s ->
+            "${s.category.emoji} ${s.category.name}: limit ${formatUsd(s.category.limitCents)}, spent ${formatUsd(s.spentCents)}, left ${formatUsd(s.leftCents)}"
+        } + "Money left this month: ${formatUsd(summary.leftCents)} of ${formatUsd(summary.periodMoneyCents)}"
+        val reply = assistant.phrase(Templates.chatPrompt(question, facts))?.trim()
+        return if (AiGuard.acceptPhrase(reply, facts + question, maxSentences = 3)) AskState(question = question, chatReply = reply)
+        else AskState(question = question, error = HELP)
     }
 
     fun apply() {
