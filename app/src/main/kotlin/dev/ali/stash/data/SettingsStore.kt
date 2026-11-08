@@ -1,0 +1,70 @@
+package dev.ali.stash.data
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+data class Settings(
+    val rateQepikPerUsd: Long = 170,
+    val paydayDay: Int = 1,
+    val monthlySentQepik: Long = 30000,
+    val monthlySavedQepik: Long = 20000,
+    val goalMinor: Long = 150000,
+    val goalCurrency: Currency = Currency.AZN,
+    val setupDone: Boolean = false,
+    val reminders: Set<String> = emptySet(),
+    val lastWalletEventMillis: Long = 0,
+)
+
+class SettingsStore(private val store: DataStore<Preferences>) {
+    val settings: Flow<Settings> = store.data.map { it.toSettings() }
+
+    suspend fun update(transform: (Settings) -> Settings) {
+        store.edit { prefs ->
+            val s = transform(prefs.toSettings())
+            prefs[RATE] = s.rateQepikPerUsd
+            prefs[PAYDAY] = s.paydayDay
+            prefs[SENT] = s.monthlySentQepik
+            prefs[SAVED] = s.monthlySavedQepik
+            prefs[GOAL] = s.goalMinor
+            prefs[GOAL_CURRENCY] = s.goalCurrency.name
+            prefs[SETUP_DONE] = s.setupDone
+            prefs[REMINDERS] = s.reminders
+            prefs[LAST_WALLET] = s.lastWalletEventMillis
+        }
+    }
+
+    private fun Preferences.toSettings(): Settings {
+        val d = Settings()
+        return Settings(
+            rateQepikPerUsd = this[RATE] ?: d.rateQepikPerUsd,
+            paydayDay = this[PAYDAY] ?: d.paydayDay,
+            monthlySentQepik = this[SENT] ?: d.monthlySentQepik,
+            monthlySavedQepik = this[SAVED] ?: d.monthlySavedQepik,
+            goalMinor = this[GOAL] ?: d.goalMinor,
+            goalCurrency = this[GOAL_CURRENCY]?.let { runCatching { Currency.valueOf(it) }.getOrNull() } ?: d.goalCurrency,
+            setupDone = this[SETUP_DONE] ?: d.setupDone,
+            reminders = this[REMINDERS] ?: d.reminders,
+            lastWalletEventMillis = this[LAST_WALLET] ?: d.lastWalletEventMillis,
+        )
+    }
+
+    private companion object {
+        val RATE = longPreferencesKey("rate_qepik_per_usd")
+        val PAYDAY = intPreferencesKey("payday_day")
+        val SENT = longPreferencesKey("monthly_sent_qepik")
+        val SAVED = longPreferencesKey("monthly_saved_qepik")
+        val GOAL = longPreferencesKey("goal_minor")
+        val GOAL_CURRENCY = stringPreferencesKey("goal_currency")
+        val SETUP_DONE = booleanPreferencesKey("setup_done")
+        val REMINDERS = stringSetPreferencesKey("reminders")
+        val LAST_WALLET = longPreferencesKey("last_wallet_event_millis")
+    }
+}
