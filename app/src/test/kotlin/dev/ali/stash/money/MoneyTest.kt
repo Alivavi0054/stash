@@ -29,4 +29,12 @@ class MoneyTest {
     @Test fun rejectsInvalidManualInput() { // Review Focus 4
         listOf("", "lunch", "0", "-5", "5.999", "0.00 x").forEach { assertNull(it, parseAmountInput(it)) }
     }
+
+    @Test fun parsesPlainFieldAmounts() {
+        assertEquals(8800L, parsePlainAmount("88"))
+        assertEquals(1250L, parsePlainAmount(" 12.5 "))
+        assertEquals(0L, parsePlainAmount("0"))
+        assertEquals(150000L, parsePlainAmount("1,500"))
+        listOf("", "abc", "88 food", "-5", "1.234").forEach { assertNull(it, parsePlainAmount(it)) }
+    }
 }

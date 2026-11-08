@@ -33,3 +33,11 @@ fun parseAmountInput(text: String): AmountInput? {
     val note = text.removeRange(m.range).trim().replace(Regex("\\s+"), " ")
     return AmountInput(cents, note)
 }
+
+private val plainRegex = Regex("""(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?""")
+
+/** A form field holding only a non-negative amount ("88", "12.5", "1,500"). Returns minor units, or null. */
+fun parsePlainAmount(text: String): Long? {
+    val m = plainRegex.matchEntire(text.trim()) ?: return null
+    return m.groupValues[1].replace(",", "").toLong() * 100 + m.groupValues[2].padEnd(2, '0').toLong()
+}

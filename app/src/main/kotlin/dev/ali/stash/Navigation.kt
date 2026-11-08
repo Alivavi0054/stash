@@ -1,19 +1,90 @@
 package dev.ali.stash
 
-import dev.ali.stash.ui.debug.WalletLogScreen
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import dev.ali.stash.ui.debug.WalletLogScreen
+import dev.ali.stash.ui.setup.SetupScreen
+import dev.ali.stash.ui.setup.SetupViewModel
+import dev.ali.stash.ui.theme.StashColors
 
 @Composable
 fun MainNavigation() {
-    val backStack = rememberNavBackStack(WalletLog)
-    NavDisplay(
-        backStack = backStack,
-        onBack = { backStack.removeLastOrNull() },
-        entryProvider = entryProvider {
-            entry<WalletLog> { WalletLogScreen() }
-        },
-    )
+    val container = LocalContext.current.container
+    val settings by container.repository.settings.collectAsStateWithLifecycle(initialValue = null)
+    val loaded = settings ?: return
+    val backStack = rememberNavBackStack(if (loaded.setupDone) Home else Setup)
+
+    LaunchedEffect(loaded.setupDone) {
+        if (loaded.setupDone && backStack.lastOrNull() == Setup) {
+            backStack.clear()
+            backStack.add(Home)
+        }
+    }
+
+    val current = backStack.lastOrNull()
+    Scaffold(
+        containerColor = StashColors.background,
+        bottomBar = { if (current in tabKeys) StashBottomBar(current) { key -> backStack.clear(); backStack.add(key) } },
+    ) { padding ->
+        NavDisplay(
+            backStack = backStack,
+            onBack = { backStack.removeLastOrNull() },
+            modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
+            entryProvider = entryProvider {
+                entry<Setup> { SetupScreen(viewModel { SetupViewModel(container.repository) }) }
+                entry<Home> { Placeholder("Home") }
+                entry<Jar> { Placeholder("Laptop jar") }
+                entry<Ask> { Placeholder("Can I afford this?") }
+                entry<Settings> { Placeholder("Settings") }
+                entry<Review> { Placeholder("Needs a look") }
+                entry<WalletLog> { WalletLogScreen() }
+            },
+        )
+    }
+}
+
+@Composable
+private fun StashBottomBar(current: NavKey?, onSelect: (NavKey) -> Unit) {
+    NavigationBar(containerColor = StashColors.background) {
+        listOf(Triple(Home, "Home", "🏠"), Triple(Jar, "Jar", "💻"), Triple(Ask, "Ask", "💬"), Triple(Settings, "Settings", "⚙️")).forEach { (key, label, emoji) ->
+            NavigationBarItem(
+                selected = current == key,
+                onClick = { onSelect(key) },
+                icon = { Text(emoji, style = MaterialTheme.typography.titleMedium) },
+                label = { Text(label, fontWeight = if (current == key) FontWeight.Medium else FontWeight.Normal) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = StashColors.ink,
+                    selectedTextColor = StashColors.ink,
+                    indicatorColor = StashColors.family("sunflower").container,
+                    unselectedIconColor = StashColors.muted,
+                    unselectedTextColor = StashColors.muted,
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Placeholder(title: String) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(title) }
 }
