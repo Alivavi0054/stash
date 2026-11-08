@@ -23,6 +23,8 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import dev.ali.stash.ui.debug.WalletLogScreen
+import dev.ali.stash.ui.home.HomeScreen
+import dev.ali.stash.ui.home.HomeViewModel
 import dev.ali.stash.ui.setup.SetupScreen
 import dev.ali.stash.ui.setup.SetupViewModel
 import dev.ali.stash.ui.theme.StashColors
@@ -52,7 +54,15 @@ fun MainNavigation() {
             modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
             entryProvider = entryProvider {
                 entry<Setup> { SetupScreen(viewModel { SetupViewModel(container.repository) }) }
-                entry<Home> { Placeholder("Home") }
+                entry<Home> {
+                    HomeScreen(
+                        vm = viewModel { HomeViewModel(container.repository) },
+                        repo = container.repository,
+                        suggest = null,
+                        onReview = { backStack.add(Review) },
+                        onPayday = {},
+                    )
+                }
                 entry<Jar> { Placeholder("Laptop jar") }
                 entry<Ask> { Placeholder("Can I afford this?") }
                 entry<Settings> { Placeholder("Settings") }

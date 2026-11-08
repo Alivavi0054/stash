@@ -1,0 +1,167 @@
+package dev.ali.stash.ui.home
+
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.ali.stash.data.StashData
+import dev.ali.stash.data.TransactionEntity
+import dev.ali.stash.money.formatUsd
+import dev.ali.stash.ui.add.AddSheet
+import dev.ali.stash.ui.add.AddViewModel
+import dev.ali.stash.ui.components.CategoryCard
+import dev.ali.stash.ui.components.PillBar
+import dev.ali.stash.ui.theme.FabShape
+import dev.ali.stash.ui.theme.PillShape
+import dev.ali.stash.ui.theme.StashColors
+import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+
+@Composable
+fun HomeScreen(
+    vm: HomeViewModel,
+    repo: StashData,
+    suggest: (suspend (String) -> Long?)?,
+    onReview: () -> Unit,
+    onPayday: () -> Unit,
+) {
+    val context = LocalContext.current
+    val loaded by vm.state.collectAsStateWithLifecycle()
+    var listenerOn by remember { mutableStateOf(true) }
+    LifecycleResumeEffect(Unit) {
+        listenerOn = context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)
+        onPauseOrDispose {}
+    }
+    var sheetOpen by remember { mutableStateOf(false) }
+    var editId by remember { mutableStateOf<Long?>(null) }
+    var sheetNonce by remember { mutableIntStateOf(0) }
+
+    val state = loaded ?: return
+    HomeContent(
+        state = state.copy(listenerEnabled = listenerOn),
+        onAdd = { editId = null; sheetNonce++; sheetOpen = true },
+        onOpenTransaction = { id -> editId = id; sheetNonce++; sheetOpen = true },
+        onReview = onReview,
+        onPayday = onPayday,
+        onEnableListener = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+    )
+    if (sheetOpen) {
+        val addVm = viewModel(key = "add-$sheetNonce") { AddViewModel(repo, suggest) }
+        val id = editId
+        remember(addVm, id) { if (id != null) addVm.load(id); true }
+        AddSheet(addVm, onDismiss = { sheetOpen = false })
+    }
+}
+
+@Composable
+fun HomeContent(
+    state: HomeState,
+    onAdd: () -> Unit,
+    onOpenTransaction: (Long) -> Unit,
+    onReview: () -> Unit = {},
+    onPayday: () -> Unit = {},
+    onEnableListener: () -> Unit = {},
+) {
+    val s = state.summary
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val daysLeft = ChronoUnit.DAYS.between(state.today, state.period.endExclusive)
+            Row {
+                Text(state.today.month.getDisplayName(TextStyle.FULL, Locale.US), style = MaterialTheme.typography.labelMedium, color = StashColors.muted, modifier = Modifier.weight(1f))
+                Text("$daysLeft ${if (daysLeft == 1L) "day" else "days"} left", style = MaterialTheme.typography.labelMedium, color = StashColors.muted)
+            }
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(formatUsd(s.leftCents), style = MaterialTheme.typography.displaySmall)
+                Text("left of ${formatUsd(s.periodMoneyCents)}", style = MaterialTheme.typography.bodyLarge, color = StashColors.muted, modifier = Modifier.padding(bottom = 6.dp))
+            }
+            val usedFraction = if (s.periodMoneyCents <= 0) 1f else s.spentCents.toFloat() / s.periodMoneyCents
+            PillBar(usedFraction, StashColors.ink, trackColor = StashColors.track, height = 14.dp)
+
+            if (!state.listenerEnabled || state.reviewCount > 0 || !state.paydayLogged || state.feesCents != null) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!state.listenerEnabled) Chip("Turn on Wallet logging", StashColors.family("tomato").container, StashColors.family("tomato").text, onEnableListener)
+                    if (state.reviewCount > 0) Chip("Needs a look (${state.reviewCount})", StashColors.family("sunflower").container, StashColors.family("sunflower").text, onReview)
+                    if (!state.paydayLogged) Chip("Log payday", StashColors.family("mint").container, StashColors.family("mint").text, onPayday)
+                    state.feesCents?.let { Chip("Transfer fees: ${formatUsd(it)}", Color.White, StashColors.muted) {} }
+                }
+            }
+
+            s.categories.forEach { CategoryCard(it) }
+
+            if (state.recent.isNotEmpty()) {
+                Text("Recent", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
+                val emojiById = s.categories.associate { it.category.id to it.category.emoji }
+                state.recent.forEach { t -> RecentRow(t, emojiById[t.categoryId] ?: "🛍") { onOpenTransaction(t.id) } }
+            }
+            Spacer(Modifier.height(88.dp))
+        }
+        FloatingActionButton(
+            onClick = onAdd,
+            shape = FabShape,
+            containerColor = StashColors.family("tomato").bar,
+            contentColor = Color.White,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).size(56.dp),
+        ) { Text("+", style = MaterialTheme.typography.headlineSmall) }
+    }
+}
+
+@Composable
+private fun Chip(label: String, bg: Color, fg: Color, onClick: () -> Unit) {
+    Text(
+        label,
+        style = MaterialTheme.typography.labelLarge,
+        color = fg,
+        modifier = Modifier.clip(PillShape).background(bg).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+    )
+}
+
+@Composable
+private fun RecentRow(t: TransactionEntity, emoji: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(PillShape).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(emoji)
+        Text(t.merchant.ifBlank { "Unknown" }, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text("-" + formatUsd(t.amountCents), style = MaterialTheme.typography.bodyLarge)
+    }
+}
