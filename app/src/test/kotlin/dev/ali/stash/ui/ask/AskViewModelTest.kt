@@ -145,4 +145,19 @@ class AskViewModelTest {
         assertEquals(null, vm.state.value.chatReply)
         assertTrue(vm.state.value.error!!.startsWith("Try"))
     }
+
+    @Test fun moveKeepsTotalAndNeedsApply() = runTest {
+        vm.ask("decrease food and increase games")
+        val p = vm.state.value.proposal!!
+        assertEquals("Move $17 from Food to Games?", p.title)
+        assertEquals(listOf("🍔 Food  $88 → $71", "🎮 Games  $29 → $46"), p.lines)
+        vm.apply()
+        assertEquals(7100L, repo.categoriesFlow.value.single { it.name == "Food" }.limitCents)
+        assertEquals(4600L, repo.categoriesFlow.value.single { it.name == "Games" }.limitCents)
+    }
+
+    @Test fun cannotMoveMoreThanTheLimit() = runTest {
+        vm.ask("move 100 from games to food")
+        assertEquals("Games only has $29 to move.", vm.state.value.error)
+    }
 }

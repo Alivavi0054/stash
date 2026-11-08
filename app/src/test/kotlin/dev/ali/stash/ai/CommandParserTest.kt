@@ -57,4 +57,15 @@ class CommandParserTest {
         assertEquals("Food", CommandParser.matchCategory("FOOD", names))
         assertNull(CommandParser.matchCategory("fo", names))
     }
+
+    @Test fun moveBetweenCategories() {
+        val withSuper = names + "Supermarket"
+        assertEquals(
+            Command.MoveLimit("Food", "Supermarket", null),
+            CommandParser.parseRules("then decrease my thing in food and increase my thing in supermarket, because I buy more supermarket food than buy stuff outside", withSuper),
+        )
+        assertEquals(Command.MoveLimit("Food", "Games", 2000), p("move $20 from food to games"))
+        assertEquals(Command.MoveLimit("Games", "Food", 1000), p("lower games and raise food by 10"))
+        assertEquals(Command.MoveLimit("Food", "Games", null), CommandParser.fromAiJson("""{"action":"move","from":"food","to":"gaming","amount":null}""", "shift some food money to games", names))
+    }
 }

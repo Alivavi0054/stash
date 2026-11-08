@@ -146,6 +146,20 @@ class AskViewModel(
                     "${c.name} is now ${formatUsd(command.limitCents)} a month"
                 }
             }
+            is Command.MoveLimit -> {
+                val from = byName(command.from)
+                val to = byName(command.to)
+                val amount = command.amountCents ?: (from.limitCents * 20 / 100 / 100 * 100)
+                if (amount <= 0 || amount > from.limitCents) {
+                    _state.value = AskState(question = q, error = "${from.name} only has ${formatUsd(from.limitCents)} to move.")
+                    return
+                }
+                show(q, Proposal("Move ${formatUsd(amount)} from ${from.name} to ${to.name}?", listOf(line(from, from.limitCents - amount), line(to, to.limitCents + amount)))) {
+                    repo.upsertCategory(from.copy(limitCents = from.limitCents - amount))
+                    repo.upsertCategory(to.copy(limitCents = to.limitCents + amount))
+                    "Moved ${formatUsd(amount)} to ${to.name}"
+                }
+            }
             is Command.Plan -> {
                 val s = repo.settings.first()
                 val period = repo.currentPeriod().first()

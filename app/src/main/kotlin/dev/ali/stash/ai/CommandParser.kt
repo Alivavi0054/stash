@@ -8,6 +8,7 @@ sealed interface Command {
     data class AddCategory(val name: String, val limitCents: Long?) : Command
     data class RemoveCategory(val name: String) : Command
     data class SetLimit(val name: String, val limitCents: Long) : Command
+    data class MoveLimit(val from: String, val to: String, val amountCents: Long?) : Command
     data class Plan(val style: PlanStyle) : Command
     data class Afford(val input: AmountInput) : Command
 }
@@ -23,6 +24,9 @@ object CommandParser {
     private val comfortWord = Regex("""\b(co[mn]f(or|y)\w*|relax\w*|chill\w*)\b""", RegexOption.IGNORE_CASE)
     private val removeWord = Regex("""\b(remove|delete|drop|get rid of|don'?t need|do not need|no more|stop tracking)\b""", RegexOption.IGNORE_CASE)
     private val addWord = Regex("""\b(add|create|new|make|start|track)\b""", RegexOption.IGNORE_CASE)
+    private val moveFromTo = Regex("""\b(?:move|shift|transfer)\b.*?\bfrom\s+(.+?)\s+to\s+(.+)""", RegexOption.IGNORE_CASE)
+    private val downWord = Regex("""\b(decrease|lower|reduce|cut|less)\b""", RegexOption.IGNORE_CASE)
+    private val upWord = Regex("""\b(increase|raise|more|bump|boost)\b""", RegexOption.IGNORE_CASE)
     private val setWord = Regex("""\b(make|set|change|put|raise|lower|limit|update)\b""", RegexOption.IGNORE_CASE)
     private val amount = Regex("""\$?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?(?!\d)""")
     private val nameAfter = Regex("""\b(called|named|for)\b""", RegexOption.IGNORE_CASE)
@@ -36,6 +40,7 @@ object CommandParser {
             if (savingWord.containsMatchIn(t)) return Command.Plan(PlanStyle.SAVING)
             if (comfortWord.containsMatchIn(t)) return Command.Plan(PlanStyle.COMFORTABLE)
         }
+        moveCommand(t, categoryNames)?.let { return it }
         if (removeWord.containsMatchIn(t)) return categoryIn(t, categoryNames)?.let { Command.RemoveCategory(it) }
         if (addWord.containsMatchIn(t) && catWord.containsMatchIn(t)) return addCommand(t)
         val cents = firstAmount(t)
@@ -60,6 +65,11 @@ object CommandParser {
                 val name = field("name")?.let { matchCategory(it, categoryNames) }
                 if (name != null && trustedAmount != null) Command.SetLimit(name, trustedAmount) else null
             }
+            "move" -> {
+                val from = field("from")?.let { matchCategory(it, categoryNames) }
+                val to = field("to")?.let { matchCategory(it, categoryNames) }
+                if (from != null && to != null && from != to) Command.MoveLimit(from, to, trustedAmount) else null
+            }
             "plan" -> when (field("style")?.lowercase()) {
                 "saving" -> Command.Plan(PlanStyle.SAVING)
                 "comfortable" -> Command.Plan(PlanStyle.COMFORTABLE)
@@ -75,6 +85,7 @@ object CommandParser {
             "{\"action\":\"add\",\"name\":\"<new category>\",\"amount\":<number or null>}\n" +
             "{\"action\":\"remove\",\"name\":\"<existing category>\"}\n" +
             "{\"action\":\"set\",\"name\":\"<existing category>\",\"amount\":<number>}\n" +
+            "{\"action\":\"move\",\"from\":\"<existing category>\",\"to\":\"<existing category>\",\"amount\":<number or null>}\n" +
             "{\"action\":\"plan\",\"style\":\"saving\" or \"comfortable\"}\n" +
             "{\"action\":\"none\"}  (use this when they ask whether they can afford or buy something)\n" +
             "Existing categories: ${categoryNames.joinToString(", ")}.\n" +
@@ -94,8 +105,22 @@ object CommandParser {
 
     private fun categoryIn(text: String, names: List<String>): String? {
         val words = text.split(Regex("""[^\p{L}']+""")).filter { it.isNotBlank() }
-        val candidates = words + words.zipWithNext { a, b -> "$a $b" }
-        return candidates.firstNotNullOfOrNull { matchCategory(it, names) }
+        return words.indices.firstNotNullOfOrNull { i ->
+            words.getOrNull(i + 1)?.let { matchCategory("${words[i]} $it", names) } ?: matchCategory(words[i], names)
+        }
+    }
+
+    private fun moveCommand(text: String, names: List<String>): Command? {
+        moveFromTo.find(text)?.let { m ->
+            val from = categoryIn(m.groupValues[1], names)
+            val to = categoryIn(m.groupValues[2], names)
+            if (from != null && to != null && from != to) return Command.MoveLimit(from, to, firstAmount(text))
+        }
+        val down = downWord.find(text) ?: return null
+        val up = upWord.find(text) ?: return null
+        val from = categoryIn(text.substring(down.range.last + 1), names)
+        val to = categoryIn(text.substring(up.range.last + 1), names)
+        return if (from != null && to != null && from != to) Command.MoveLimit(from, to, firstAmount(text)) else null
     }
 
     private fun addCommand(text: String): Command? {
