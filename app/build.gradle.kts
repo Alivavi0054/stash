@@ -91,6 +91,9 @@ dependencies {
   androidTestImplementation(libs.androidx.room.testing)
   androidTestImplementation(libs.kotlinx.coroutines.test)
 
+  // Nothing Glyph Matrix SDK (personal use under Nothing's licence: libs/GLYPH_SDK_LICENSE.md)
+  implementation(files("libs/glyph-matrix-sdk-2.0.aar"))
+
   // Home-screen widget
   implementation(libs.androidx.glance.appwidget)
   implementation(libs.androidx.glance.material3)

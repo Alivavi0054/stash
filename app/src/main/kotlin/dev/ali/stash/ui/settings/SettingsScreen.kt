@@ -1,5 +1,6 @@
 package dev.ali.stash.ui.settings
 
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
@@ -161,6 +162,12 @@ fun SettingsScreen(vm: SettingsViewModel, modelReady: Boolean, onWalletLog: () -
                 null,
             ) {}
             StatusRow("AI model", if (modelReady) "Ready" else "Not installed", null) {}
+            StatusRow("Glyph money ring", "Phone (3) back lights", "Add") {
+                // Nothing's Manage Glyph Toys screen (system 20250829+); ignored on other phones.
+                runCatching {
+                    context.startActivity(Intent().setComponent(ComponentName("com.nothing.thirdparty", "com.nothing.thirdparty.matrix.toys.manager.ToysManagerActivity")))
+                }
+            }
             if (BuildConfig.DEBUG) StatusRow("Wallet log", "Debug", "Open", onWalletLog)
             if (BuildConfig.DEBUG) StatusRow("Daily check", "Debug: payday reminder and Sunday recap", "Run now") {
                 WorkManager.getInstance(context).enqueue(OneTimeWorkRequestBuilder<DailyWorker>().setInputData(workDataOf(DailyWorker.KEY_FORCE to true)).build())
