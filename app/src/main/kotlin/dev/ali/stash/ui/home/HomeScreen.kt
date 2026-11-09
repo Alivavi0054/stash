@@ -45,6 +45,7 @@ import dev.ali.stash.money.formatUsd
 import dev.ali.stash.ui.add.AddSheet
 import dev.ali.stash.ui.add.AddViewModel
 import dev.ali.stash.ui.components.CategoryCard
+import dev.ali.stash.ui.components.DotText
 import dev.ali.stash.ui.components.PillBar
 import dev.ali.stash.ui.components.pressScale
 import dev.ali.stash.ui.theme.FabShape
@@ -118,7 +119,11 @@ fun HomeContent(
                 Text("$daysLeft ${if (daysLeft == 1L) "day" else "days"} left", style = MaterialTheme.typography.labelMedium, color = StashColors.muted)
             }
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(formatUsd(s.leftCents), style = MaterialTheme.typography.displaySmall)
+                if (StashColors.isNothing) {
+                    DotText(formatUsd(s.leftCents), if (s.leftCents < 0) StashColors.accent else StashColors.ink, Modifier.padding(bottom = 4.dp), dot = 5.dp, gap = 2.dp)
+                } else {
+                    Text(formatUsd(s.leftCents), style = MaterialTheme.typography.displaySmall)
+                }
                 Text("left of ${formatUsd(s.periodMoneyCents)}", style = MaterialTheme.typography.bodyLarge, color = StashColors.muted, modifier = Modifier.padding(bottom = 6.dp))
             }
             val usedFraction = if (s.periodMoneyCents <= 0) 1f else s.spentCents.toFloat() / s.periodMoneyCents
@@ -157,7 +162,7 @@ fun HomeContent(
             onClick = onAdd,
             interactionSource = fabInteraction,
             shape = FabShape,
-            containerColor = StashColors.family("tomato").bar,
+            containerColor = StashColors.accent,
             contentColor = Color.White,
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).size(56.dp).pressScale(fabInteraction, dev.ali.stash.ui.components.rememberReduceMotion()),
         ) { Text("+", style = MaterialTheme.typography.headlineSmall) }

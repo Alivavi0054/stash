@@ -16,6 +16,10 @@ data class StashPalette(
     val jarEmpty: Color,
     val onInkMuted: Color,
     val families: Map<String, ColorFamily>,
+    /** The one strong colour: + button, over-budget warnings. */
+    val accent: Color = Color(0xFFFF6B4A),
+    /** Nothing style: dot-matrix numbers, dotted bars, spaced capital labels, grey emoji. */
+    val nothing: Boolean = false,
 )
 
 object StashPalettes {
@@ -37,6 +41,8 @@ object StashPalettes {
         ),
     )
 
+    val Nothing: StashPalette get() = NothingPalette
+
     /** Near-black like Nothing OS; category colours become dark tints with bright bars. */
     val Dark = StashPalette(
         background = Color(0xFF0B0B0C),
@@ -57,6 +63,22 @@ object StashPalettes {
     )
 }
 
+/** Nothing OS look: pure black, monochrome cards, white dots, one red accent. */
+private val nothingCard = ColorFamily(Color(0xFF141414), Color.White, Color.White)
+
+val NothingPalette = StashPalette(
+    background = Color.Black,
+    card = Color(0xFF141414),
+    ink = Color.White,
+    muted = Color(0xFF8E8E8E),
+    track = Color(0xFF2A2A2A),
+    jarEmpty = Color(0xFF333333),
+    onInkMuted = Color(0xFF6E6E6E),
+    families = StashPalettes.Light.families.mapValues { nothingCard },
+    accent = Color(0xFFD71921),
+    nothing = true,
+)
+
 val LocalStashPalette = staticCompositionLocalOf { StashPalettes.Light }
 
 /** The current palette's colours; switches with the light/dark theme. */
@@ -70,6 +92,8 @@ object StashColors {
     val track: Color @Composable @ReadOnlyComposable get() = LocalStashPalette.current.track
     val jarEmpty: Color @Composable @ReadOnlyComposable get() = LocalStashPalette.current.jarEmpty
     val onInkMuted: Color @Composable @ReadOnlyComposable get() = LocalStashPalette.current.onInkMuted
+    val accent: Color @Composable @ReadOnlyComposable get() = LocalStashPalette.current.accent
+    val isNothing: Boolean @Composable @ReadOnlyComposable get() = LocalStashPalette.current.nothing
 
     @Composable @ReadOnlyComposable
     fun family(key: String): ColorFamily = LocalStashPalette.current.families.let { it[key] ?: it.getValue("sky") }

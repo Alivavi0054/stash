@@ -11,11 +11,22 @@ import dev.ali.stash.data.ThemeMode
 fun useDarkTheme(mode: ThemeMode, systemDark: Boolean): Boolean = when (mode) {
     ThemeMode.SYSTEM -> systemDark
     ThemeMode.LIGHT -> false
-    ThemeMode.DARK -> true
+    ThemeMode.DARK, ThemeMode.NOTHING -> true
+}
+
+fun paletteFor(mode: ThemeMode, systemDark: Boolean): StashPalette = when {
+    mode == ThemeMode.NOTHING -> StashPalettes.Nothing
+    useDarkTheme(mode, systemDark) -> StashPalettes.Dark
+    else -> StashPalettes.Light
 }
 
 // Fixed schemes on purpose: dynamic colour would turn the app grey on Nothing OS.
-private fun schemeFor(p: StashPalette, dark: Boolean) = (if (dark) darkColorScheme() else lightColorScheme()).copy(
+private fun schemeFor(p: StashPalette, dark: Boolean) = schemeBase(p, dark).let { s ->
+    // Nothing cards are already #141414, so tonal buttons need the lighter track grey to stay visible.
+    if (p.nothing) s.copy(primaryContainer = p.track, secondaryContainer = p.track, tertiaryContainer = p.track, onSecondaryContainer = p.ink, onPrimaryContainer = p.ink) else s
+}
+
+private fun schemeBase(p: StashPalette, dark: Boolean) = (if (dark) darkColorScheme() else lightColorScheme()).copy(
     primary = p.ink,
     onPrimary = p.background,
     primaryContainer = p.families.getValue("sunflower").container,
@@ -46,9 +57,14 @@ private fun schemeFor(p: StashPalette, dark: Boolean) = (if (dark) darkColorSche
 )
 
 @Composable
-fun StashTheme(dark: Boolean = false, content: @Composable () -> Unit) {
-    val palette = if (dark) StashPalettes.Dark else StashPalettes.Light
+fun StashTheme(palette: StashPalette = StashPalettes.Light, content: @Composable () -> Unit) {
+    val dark = palette != StashPalettes.Light
     CompositionLocalProvider(LocalStashPalette provides palette) {
-        MaterialTheme(colorScheme = schemeFor(palette, dark), typography = Typography, shapes = StashShapes, content = content)
+        MaterialTheme(
+            colorScheme = schemeFor(palette, dark),
+            typography = if (palette.nothing) NothingTypography else Typography,
+            shapes = StashShapes,
+            content = content,
+        )
     }
 }

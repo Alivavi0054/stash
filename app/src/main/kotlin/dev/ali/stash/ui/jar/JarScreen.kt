@@ -30,7 +30,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ali.stash.data.Currency
 import dev.ali.stash.money.formatAzn
 import dev.ali.stash.money.formatUsd
+import dev.ali.stash.ui.components.DotText
 import dev.ali.stash.ui.components.SegmentBar
+import dev.ali.stash.ui.components.monochromeIfNothing
 import dev.ali.stash.ui.setup.MoneyField
 import dev.ali.stash.ui.theme.CardShape
 import dev.ali.stash.ui.theme.PillShape
@@ -48,6 +50,10 @@ fun JarScreen(vm: JarViewModel) {
     var currency by rememberSaveable { mutableStateOf(Currency.AZN) }
     val state = loaded ?: return
     val sun = StashColors.family("sunflower")
+    val nothing = StashColors.isNothing
+    val jarBg = if (nothing) StashColors.card else StashColors.ink
+    val jarText = if (nothing) StashColors.ink else StashColors.background
+    val jarFilled = if (nothing) StashColors.ink else sun.bar
 
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -55,16 +61,21 @@ fun JarScreen(vm: JarViewModel) {
     ) {
         Text("Laptop jar", style = MaterialTheme.typography.labelMedium, color = StashColors.muted)
         Column(
-            Modifier.fillMaxWidth().clip(CardShape).background(StashColors.ink).padding(20.dp),
+            Modifier.fillMaxWidth().clip(CardShape).background(jarBg).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(state.totalLabel, style = MaterialTheme.typography.displaySmall, color = StashColors.background, modifier = Modifier.weight(1f))
-                Text("💻", style = MaterialTheme.typography.headlineSmall)
+                if (nothing) {
+                    DotText(state.totalLabel.removeSuffix(" ₼"), jarText, Modifier.weight(1f, fill = false), dot = 6.dp, gap = 2.dp)
+                    Text(" ₼", style = MaterialTheme.typography.headlineSmall, color = jarText, modifier = Modifier.weight(1f))
+                } else {
+                    Text(state.totalLabel, style = MaterialTheme.typography.displaySmall, color = jarText, modifier = Modifier.weight(1f))
+                }
+                Text("💻", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.monochromeIfNothing())
             }
             Text(state.subLabel, style = MaterialTheme.typography.bodyMedium, color = StashColors.onInkMuted)
-            SegmentBar(state.status.segmentsFilled, sun.bar, StashColors.jarEmpty)
-            Text(state.progressLabel, style = MaterialTheme.typography.bodyLarge, color = StashColors.background)
+            SegmentBar(state.status.segmentsFilled, jarFilled, StashColors.jarEmpty)
+            Text(state.progressLabel, style = MaterialTheme.typography.bodyLarge, color = jarText)
         }
 
         Column(
@@ -88,7 +99,7 @@ fun JarScreen(vm: JarViewModel) {
             Button(
                 onClick = { if (vm.add(amount, currency)) amount = "" },
                 shape = PillShape,
-                colors = ButtonDefaults.buttonColors(containerColor = sun.bar, contentColor = Color(0xFF1F1A17)), // dark text reads on bright yellow in both themes
+                colors = ButtonDefaults.buttonColors(containerColor = if (nothing) StashColors.ink else sun.bar, contentColor = if (nothing) StashColors.background else Color(0xFF1F1A17)), // dark text reads on bright yellow in both themes
                 modifier = Modifier.fillMaxWidth().height(52.dp),
             ) { Text("Add", style = MaterialTheme.typography.titleMedium) }
         }

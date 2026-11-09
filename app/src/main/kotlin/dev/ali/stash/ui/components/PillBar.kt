@@ -24,6 +24,10 @@ fun PillBar(
     trackColor: Color = StashColors.card.copy(alpha = 0.55f),
     height: Dp = 10.dp,
 ) {
+    if (StashColors.isNothing) {
+        DotBar(fraction, barColor, StashColors.track, modifier, dot = height.coerceAtMost(8.dp))
+        return
+    }
     val animated by animateFloatAsState(fraction.coerceIn(0f, 1f), barSpec(rememberReduceMotion()), label = "bar")
     Box(modifier.fillMaxWidth().height(height).clip(PillShape).background(trackColor)) {
         Box(Modifier.fillMaxWidth(animated).fillMaxHeight().clip(PillShape).background(barColor))

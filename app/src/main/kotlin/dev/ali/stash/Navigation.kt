@@ -42,6 +42,7 @@ import dev.ali.stash.ui.settings.SettingsScreen
 import dev.ali.stash.ui.settings.SettingsViewModel
 import dev.ali.stash.ui.setup.SetupScreen
 import dev.ali.stash.ui.setup.SetupViewModel
+import dev.ali.stash.ui.components.monochromeIfNothing
 import dev.ali.stash.ui.theme.StashColors
 
 @Composable
@@ -117,12 +118,12 @@ private fun StashBottomBar(current: NavKey?, onSelect: (NavKey) -> Unit) {
             NavigationBarItem(
                 selected = current == key,
                 onClick = { onSelect(key) },
-                icon = { Text(emoji, style = MaterialTheme.typography.titleMedium) },
-                label = { Text(label, fontWeight = if (current == key) FontWeight.Medium else FontWeight.Normal) },
+                icon = { Text(emoji, style = MaterialTheme.typography.titleMedium, modifier = Modifier.monochromeIfNothing()) },
+                label = { Text(if (StashColors.isNothing) label.uppercase() else label, style = MaterialTheme.typography.labelMedium, fontWeight = if (current == key) FontWeight.Medium else FontWeight.Normal) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = StashColors.ink,
                     selectedTextColor = StashColors.ink,
-                    indicatorColor = StashColors.family("sunflower").container,
+                    indicatorColor = if (StashColors.isNothing) StashColors.track else StashColors.family("sunflower").container,
                     unselectedIconColor = StashColors.muted,
                     unselectedTextColor = StashColors.muted,
                 ),
