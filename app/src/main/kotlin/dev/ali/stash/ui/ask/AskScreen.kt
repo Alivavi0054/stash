@@ -37,6 +37,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -50,7 +51,9 @@ import dev.ali.stash.ui.theme.StashColors
 fun AskScreen(vm: AskViewModel, prefill: String? = null, onPrefillUsed: () -> Unit = {}) {
     val state by vm.state.collectAsStateWithLifecycle()
     var input by rememberSaveable { mutableStateOf("") }
-    val submit = { if (input.isNotBlank()) vm.ask(input) }
+    val focus = LocalFocusManager.current
+    // Close the keyboard after sending so the answer or preview is in view.
+    val submit = { if (input.isNotBlank()) { focus.clearFocus(); vm.ask(input) } }
     LaunchedEffect(prefill) {
         if (prefill != null) {
             input = prefill
@@ -142,7 +145,7 @@ fun AskScreen(vm: AskViewModel, prefill: String? = null, onPrefillUsed: () -> Un
                 p.footer?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = StashColors.family("mint").text) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
-                        onClick = { input = ""; vm.apply() },
+                        onClick = { input = ""; focus.clearFocus(); vm.apply() },
                         shape = PillShape,
                         colors = ButtonDefaults.buttonColors(containerColor = StashColors.ink, contentColor = StashColors.background),
                         modifier = Modifier.weight(1f),
