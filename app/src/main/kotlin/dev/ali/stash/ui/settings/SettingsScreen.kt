@@ -60,6 +60,7 @@ import dev.ali.stash.money.paydayLabel
 import dev.ali.stash.ui.theme.CardShape
 import dev.ali.stash.ui.theme.PillShape
 import dev.ali.stash.ui.theme.StashColors
+import dev.ali.stash.ui.theme.StashPalettes
 
 @Composable
 fun SettingsScreen(vm: SettingsViewModel, modelReady: Boolean, onWalletLog: () -> Unit) {
@@ -198,9 +199,10 @@ private fun CategoryEditor(c: EditCategory, vm: SettingsViewModel) {
         MoneyField("Monthly limit", "$", c.limitText, c.error, { vm.setLimit(c.id, it) }, fieldColor = StashColors.card)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             StashColors.familyKeys.forEach { key ->
-                val f = StashColors.family(key)
+                // Swatches always show the real colour, even in the monochrome Nothing theme.
+                val swatch = StashPalettes.Light.families.getValue(key).bar
                 Box(
-                    Modifier.size(32.dp).clip(CircleShape).background(f.bar)
+                    Modifier.size(32.dp).clip(CircleShape).background(swatch)
                         .then(if (key == c.colorKey) Modifier.border(3.dp, StashColors.ink, CircleShape) else Modifier)
                         .clickable { vm.setColor(c.id, key) },
                 )
