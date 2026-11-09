@@ -14,13 +14,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.ali.stash.ui.theme.PillShape
+import dev.ali.stash.ui.theme.StashColors
 
 @Composable
 fun PillBar(
     fraction: Float,
     barColor: Color,
     modifier: Modifier = Modifier,
-    trackColor: Color = Color.White.copy(alpha = 0.55f),
+    trackColor: Color = StashColors.card.copy(alpha = 0.55f),
     height: Dp = 10.dp,
 ) {
     val animated by animateFloatAsState(fraction.coerceIn(0f, 1f), barSpec(rememberReduceMotion()), label = "bar")

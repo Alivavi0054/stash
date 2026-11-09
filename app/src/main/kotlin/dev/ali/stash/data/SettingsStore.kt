@@ -11,6 +11,8 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
 data class Settings(
     val rateQepikPerUsd: Long = 170,
     val paydayDay: Int = 1,
@@ -23,6 +25,7 @@ data class Settings(
     val lastWalletEventMillis: Long = 0,
     val lastPaydayNotifiedEpochDay: Long = 0,
     val lastRecapEpochDay: Long = 0,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
 )
 
 class SettingsStore(private val store: DataStore<Preferences>) {
@@ -42,6 +45,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             prefs[LAST_WALLET] = s.lastWalletEventMillis
             prefs[LAST_PAYDAY_NOTIFIED] = s.lastPaydayNotifiedEpochDay
             prefs[LAST_RECAP] = s.lastRecapEpochDay
+            prefs[THEME] = s.themeMode.name
         }
     }
 
@@ -59,6 +63,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             lastWalletEventMillis = this[LAST_WALLET] ?: d.lastWalletEventMillis,
             lastPaydayNotifiedEpochDay = this[LAST_PAYDAY_NOTIFIED] ?: d.lastPaydayNotifiedEpochDay,
             lastRecapEpochDay = this[LAST_RECAP] ?: d.lastRecapEpochDay,
+            themeMode = this[THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: d.themeMode,
         )
     }
 
@@ -74,5 +79,6 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val LAST_WALLET = longPreferencesKey("last_wallet_event_millis")
         val LAST_PAYDAY_NOTIFIED = longPreferencesKey("last_payday_notified_epoch_day")
         val LAST_RECAP = longPreferencesKey("last_recap_epoch_day")
+        val THEME = stringPreferencesKey("theme_mode")
     }
 }

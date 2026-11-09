@@ -45,7 +45,7 @@ fun CategoryCard(status: CategoryStatus, modifier: Modifier = Modifier, paceNote
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(
-                Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.6f)),
+                Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(StashColors.card.copy(alpha = 0.6f)),
                 contentAlignment = Alignment.Center,
             ) { Text(status.category.emoji, style = MaterialTheme.typography.titleMedium) }
             Text(status.category.name, style = MaterialTheme.typography.titleMedium, color = fam.text, modifier = Modifier.weight(1f))

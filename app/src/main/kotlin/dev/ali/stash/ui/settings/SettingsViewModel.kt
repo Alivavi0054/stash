@@ -6,6 +6,7 @@ import dev.ali.stash.data.CategoryEntity
 import dev.ali.stash.data.Currency
 import dev.ali.stash.data.OTHER_CATEGORY_ID
 import dev.ali.stash.data.StashData
+import dev.ali.stash.data.ThemeMode
 import dev.ali.stash.money.formatPlain
 import dev.ali.stash.money.formatUsd
 import dev.ali.stash.money.qepikToUsdCents
@@ -44,6 +45,7 @@ data class SettingsState(
     val lastWalletEventMillis: Long = 0,
     val savedMessage: String? = null,
     val totalError: String? = null,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
 )
 
 class SettingsViewModel(private val repo: StashData) : ViewModel() {
@@ -67,8 +69,15 @@ class SettingsViewModel(private val repo: StashData) : ViewModel() {
                 goalCurrency = s.goalCurrency,
                 categories = cats.map { it.toEdit() },
                 lastWalletEventMillis = s.lastWalletEventMillis,
+                themeMode = s.themeMode,
             )
         }
+    }
+
+    /** Saved straight away so the whole app switches immediately. */
+    fun setTheme(mode: ThemeMode) {
+        _state.update { it.copy(themeMode = mode) }
+        viewModelScope.launch { repo.updateSettings { it.copy(themeMode = mode) } }
     }
 
     fun setRate(t: String) = _state.update { it.copy(rateText = t, rateError = null, savedMessage = null) }

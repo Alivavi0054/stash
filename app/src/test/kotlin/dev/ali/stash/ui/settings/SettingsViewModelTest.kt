@@ -71,4 +71,9 @@ class SettingsViewModelTest {
         assertEquals("Your limits add up to $238, more than the $176.47 you get. Lower some first.", vm.state.value.totalError)
         assertEquals(8800L, repo.categoriesFlow.value.single { it.id == 2L }.limitCents)
     }
+
+    @Test fun themeChoiceIsSavedRightAway() = runTest {
+        vm.setTheme(dev.ali.stash.data.ThemeMode.DARK)
+        assertEquals(dev.ali.stash.data.ThemeMode.DARK, repo.settingsNow.themeMode)
+    }
 }

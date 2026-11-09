@@ -52,6 +52,7 @@ import androidx.work.workDataOf
 import dev.ali.stash.BuildConfig
 import dev.ali.stash.work.DailyWorker
 import dev.ali.stash.data.Currency
+import dev.ali.stash.data.ThemeMode
 import dev.ali.stash.ui.setup.MoneyField
 import dev.ali.stash.money.paydayLabel
 import dev.ali.stash.ui.theme.CardShape
@@ -76,6 +77,21 @@ fun SettingsScreen(vm: SettingsViewModel, modelReady: Boolean, onWalletLog: () -
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text("Settings", style = MaterialTheme.typography.headlineSmall)
+
+        Section("Look") {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(ThemeMode.SYSTEM to "Match phone", ThemeMode.LIGHT to "Light", ThemeMode.DARK to "Black").forEach { (mode, label) ->
+                    val selected = state.themeMode == mode
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (selected) StashColors.background else StashColors.ink,
+                        modifier = Modifier.clip(PillShape).background(if (selected) StashColors.ink else StashColors.track)
+                            .clickable { vm.setTheme(mode) }.padding(horizontal = 16.dp, vertical = 10.dp),
+                    )
+                }
+            }
+        }
 
         Section("Money") {
             MoneyField("Sent to you each month", "₼", state.sentText, state.sentError, vm::setSent)
@@ -163,15 +179,15 @@ private fun CategoryEditor(c: EditCategory, vm: SettingsViewModel) {
             OutlinedTextField(
                 value = c.emoji, onValueChange = { vm.setEmoji(c.id, it.take(4)) }, singleLine = true,
                 shape = RoundedCornerShape(14.dp), modifier = Modifier.width(72.dp),
-                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = StashColors.card, unfocusedContainerColor = StashColors.card),
             )
             OutlinedTextField(
                 value = c.name, onValueChange = { vm.setName(c.id, it) }, singleLine = true, placeholder = { Text("Name") },
                 shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f),
-                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = StashColors.card, unfocusedContainerColor = StashColors.card),
             )
         }
-        MoneyField("Monthly limit", "$", c.limitText, c.error, { vm.setLimit(c.id, it) }, fieldColor = Color.White)
+        MoneyField("Monthly limit", "$", c.limitText, c.error, { vm.setLimit(c.id, it) }, fieldColor = StashColors.card)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             StashColors.familyKeys.forEach { key ->
                 val f = StashColors.family(key)
@@ -190,7 +206,7 @@ private fun CategoryEditor(c: EditCategory, vm: SettingsViewModel) {
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().background(Color.White, CardShape).padding(16.dp),
+        Modifier.fillMaxWidth().background(StashColors.card, CardShape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium)

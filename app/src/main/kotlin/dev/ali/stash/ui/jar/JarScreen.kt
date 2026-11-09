@@ -62,13 +62,13 @@ fun JarScreen(vm: JarViewModel) {
                 Text(state.totalLabel, style = MaterialTheme.typography.displaySmall, color = StashColors.background, modifier = Modifier.weight(1f))
                 Text("💻", style = MaterialTheme.typography.headlineSmall)
             }
-            Text(state.subLabel, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFCFC3B8))
+            Text(state.subLabel, style = MaterialTheme.typography.bodyMedium, color = StashColors.onInkMuted)
             SegmentBar(state.status.segmentsFilled, sun.bar, StashColors.jarEmpty)
             Text(state.progressLabel, style = MaterialTheme.typography.bodyLarge, color = StashColors.background)
         }
 
         Column(
-            Modifier.fillMaxWidth().clip(CardShape).background(Color.White).padding(16.dp),
+            Modifier.fillMaxWidth().clip(CardShape).background(StashColors.card).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text("Add to the jar", style = MaterialTheme.typography.titleMedium)
@@ -88,7 +88,7 @@ fun JarScreen(vm: JarViewModel) {
             Button(
                 onClick = { if (vm.add(amount, currency)) amount = "" },
                 shape = PillShape,
-                colors = ButtonDefaults.buttonColors(containerColor = sun.bar, contentColor = sun.text),
+                colors = ButtonDefaults.buttonColors(containerColor = sun.bar, contentColor = Color(0xFF1F1A17)), // dark text reads on bright yellow in both themes
                 modifier = Modifier.fillMaxWidth().height(52.dp),
             ) { Text("Add", style = MaterialTheme.typography.titleMedium) }
         }

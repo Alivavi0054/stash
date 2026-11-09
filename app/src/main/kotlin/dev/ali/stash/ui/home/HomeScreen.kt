@@ -136,7 +136,7 @@ fun HomeContent(
                     if (!state.listenerEnabled) Chip("Turn on Wallet logging", StashColors.family("tomato").container, StashColors.family("tomato").text, onEnableListener)
                     if (state.reviewCount > 0) Chip("Needs a look (${state.reviewCount})", StashColors.family("sunflower").container, StashColors.family("sunflower").text, onReview)
                     if (!state.paydayLogged) Chip("Log payday", StashColors.family("mint").container, StashColors.family("mint").text, onPayday)
-                    state.feesCents?.let { Chip("Transfer fees: ${formatUsd(it)}", Color.White, StashColors.muted) {} }
+                    state.feesCents?.let { Chip("Transfer fees: ${formatUsd(it)}", StashColors.card, StashColors.muted) {} }
                 }
             }
 

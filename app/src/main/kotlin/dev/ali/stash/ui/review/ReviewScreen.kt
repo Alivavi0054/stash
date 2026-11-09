@@ -53,7 +53,7 @@ fun ReviewScreen(vm: ReviewViewModel, repo: StashData) {
         if (state.items.isEmpty()) Text("All caught up.", style = MaterialTheme.typography.titleMedium)
         state.items.forEach { t ->
             Column(
-                Modifier.fillMaxWidth().clip(CardShape).background(Color.White).padding(16.dp),
+                Modifier.fillMaxWidth().clip(CardShape).background(StashColors.card).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

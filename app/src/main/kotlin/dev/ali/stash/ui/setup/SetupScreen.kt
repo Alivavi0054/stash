@@ -79,7 +79,7 @@ fun SetupScreen(vm: SetupViewModel) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text("${c.category.emoji}  ${c.category.name}", style = MaterialTheme.typography.titleMedium, color = fam.text)
-                MoneyField("Limit", "$", c.limitText, state.limitErrors[c.category.id], { vm.setLimit(c.category.id, it) }, fieldColor = Color.White)
+                MoneyField("Limit", "$", c.limitText, state.limitErrors[c.category.id], { vm.setLimit(c.category.id, it) }, fieldColor = StashColors.card)
             }
         }
 
@@ -113,7 +113,7 @@ fun SetupScreen(vm: SetupViewModel) {
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().background(Color.White, CardShape).padding(16.dp),
+        Modifier.fillMaxWidth().background(StashColors.card, CardShape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium)

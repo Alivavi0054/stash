@@ -7,13 +7,19 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.ali.stash.data.ThemeMode
 import dev.ali.stash.notify.Notifier
 import dev.ali.stash.ui.theme.StashTheme
+import dev.ali.stash.ui.theme.useDarkTheme
 
 class MainActivity : ComponentActivity() {
     /** Screen a notification asked to open ("payday", "review"); consumed by MainNavigation. */
@@ -22,13 +28,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         openTarget.value = intent?.getStringExtra(Notifier.EXTRA_OPEN)
-        // Light-only app: force dark status/nav icons even when the phone is in dark mode.
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
-        )
         setContent {
-            StashTheme {
+            val settings by container.repository.settings.collectAsStateWithLifecycle(initialValue = null)
+            val dark = useDarkTheme(settings?.themeMode ?: ThemeMode.SYSTEM, isSystemInDarkTheme())
+            LaunchedEffect(dark) {
+                // Status and navigation bar icons must contrast with the app's own background, not the phone's mode.
+                val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            StashTheme(dark) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     MainNavigation(openTarget.value) { openTarget.value = null }
                 }

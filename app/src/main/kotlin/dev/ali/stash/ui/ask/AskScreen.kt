@@ -81,7 +81,7 @@ fun AskScreen(vm: AskViewModel, prefill: String? = null, onPrefillUsed: () -> Un
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() }),
             shape = RoundedCornerShape(16.dp),
-            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = StashColors.ink, unfocusedContainerColor = Color.White, focusedContainerColor = Color.White),
+            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = StashColors.ink, unfocusedContainerColor = StashColors.card, focusedContainerColor = StashColors.card),
             modifier = Modifier.fillMaxWidth(),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -134,7 +134,7 @@ fun AskScreen(vm: AskViewModel, prefill: String? = null, onPrefillUsed: () -> Un
         state.proposal?.let { p ->
             val sky = StashColors.family("sky")
             Column(
-                Modifier.fillMaxWidth().clip(CardShape).background(Color.White).border(1.5.dp, sky.bar.copy(alpha = 0.5f), CardShape).padding(16.dp),
+                Modifier.fillMaxWidth().clip(CardShape).background(StashColors.card).border(1.5.dp, sky.bar.copy(alpha = 0.5f), CardShape).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(p.title, style = MaterialTheme.typography.titleMedium)
