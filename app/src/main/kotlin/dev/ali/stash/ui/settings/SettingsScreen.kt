@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,7 +53,9 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import dev.ali.stash.BuildConfig
+import dev.ali.stash.checkin.CheckInReceiver
 import dev.ali.stash.work.DailyWorker
+import dev.ali.stash.checkin.CheckIn
 import dev.ali.stash.data.Currency
 import dev.ali.stash.data.ThemeMode
 import dev.ali.stash.ui.setup.MoneyField
@@ -93,6 +96,24 @@ fun SettingsScreen(vm: SettingsViewModel, modelReady: Boolean, onWalletLog: () -
                             .clickable { vm.setTheme(mode) }.padding(horizontal = 16.dp, vertical = 10.dp),
                     )
                 }
+            }
+        }
+
+        Section("Daily check-ins") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Remind me to log spending", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Switch(checked = state.checkInsOn, onCheckedChange = vm::setCheckInsOn)
+            }
+            if (state.checkInsOn) {
+                state.checkInMinutes.forEachIndexed { i, m ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(CheckIn.label(m), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        FilledTonalIconButton(onClick = { vm.moveCheckIn(i, -30) }) { Text("−") }
+                        FilledTonalIconButton(onClick = { vm.moveCheckIn(i, +30) }) { Text("+") }
+                        if (state.checkInMinutes.size > 2) TextButton(onClick = { vm.removeCheckIn(i) }) { Text("Remove", color = StashColors.muted) }
+                    }
+                }
+                if (state.checkInMinutes.size < 3) TextButton(onClick = vm::addCheckIn) { Text("+ Add another check-in", color = StashColors.ink) }
             }
         }
 
@@ -170,6 +191,9 @@ fun SettingsScreen(vm: SettingsViewModel, modelReady: Boolean, onWalletLog: () -
                 }
             }
             if (BuildConfig.DEBUG) StatusRow("Wallet log", "Debug", "Open", onWalletLog)
+            if (BuildConfig.DEBUG) StatusRow("Check-in", "Debug: send one now", "Send") {
+                context.sendBroadcast(Intent(context, CheckInReceiver::class.java).setAction(CheckInReceiver.ACTION_FIRE))
+            }
             if (BuildConfig.DEBUG) StatusRow("Daily check", "Debug: payday reminder and Sunday recap", "Run now") {
                 WorkManager.getInstance(context).enqueue(OneTimeWorkRequestBuilder<DailyWorker>().setInputData(workDataOf(DailyWorker.KEY_FORCE to true)).build())
             }

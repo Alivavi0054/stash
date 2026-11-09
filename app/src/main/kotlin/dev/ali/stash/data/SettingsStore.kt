@@ -26,6 +26,9 @@ data class Settings(
     val lastPaydayNotifiedEpochDay: Long = 0,
     val lastRecapEpochDay: Long = 0,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val checkInsOn: Boolean = true,
+    /** Daily check-in times, minutes after midnight, sorted. */
+    val checkInMinutes: List<Int> = listOf(750, 1200),
 )
 
 class SettingsStore(private val store: DataStore<Preferences>) {
@@ -46,6 +49,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             prefs[LAST_PAYDAY_NOTIFIED] = s.lastPaydayNotifiedEpochDay
             prefs[LAST_RECAP] = s.lastRecapEpochDay
             prefs[THEME] = s.themeMode.name
+            prefs[CHECKINS_ON] = s.checkInsOn
+            prefs[CHECKIN_TIMES] = s.checkInMinutes.joinToString(",")
         }
     }
 
@@ -64,6 +69,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             lastPaydayNotifiedEpochDay = this[LAST_PAYDAY_NOTIFIED] ?: d.lastPaydayNotifiedEpochDay,
             lastRecapEpochDay = this[LAST_RECAP] ?: d.lastRecapEpochDay,
             themeMode = this[THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: d.themeMode,
+            checkInsOn = this[CHECKINS_ON] ?: d.checkInsOn,
+            checkInMinutes = this[CHECKIN_TIMES]?.split(",")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.isNotEmpty() } ?: d.checkInMinutes,
         )
     }
 
@@ -80,5 +87,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val LAST_PAYDAY_NOTIFIED = longPreferencesKey("last_payday_notified_epoch_day")
         val LAST_RECAP = longPreferencesKey("last_recap_epoch_day")
         val THEME = stringPreferencesKey("theme_mode")
+        val CHECKINS_ON = booleanPreferencesKey("checkins_on")
+        val CHECKIN_TIMES = stringPreferencesKey("checkin_minutes")
     }
 }

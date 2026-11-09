@@ -22,6 +22,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +65,8 @@ fun HomeScreen(
     onReview: () -> Unit,
     onPayday: () -> Unit,
     onFixLimits: () -> Unit = {},
+    startAdd: Boolean = false,
+    onStartAddHandled: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val loaded by vm.state.collectAsStateWithLifecycle()
@@ -75,6 +78,13 @@ fun HomeScreen(
     var sheetOpen by remember { mutableStateOf(false) }
     var editId by remember { mutableStateOf<Long?>(null) }
     var sheetNonce by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(startAdd) {
+        if (startAdd) {
+            editId = null; sheetNonce++; sheetOpen = true
+            onStartAddHandled()
+        }
+    }
 
     val state = loaded ?: return
     HomeContent(

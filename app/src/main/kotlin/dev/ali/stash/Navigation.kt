@@ -61,12 +61,15 @@ fun MainNavigation(openTarget: String? = null, onOpenHandled: () -> Unit = {}) {
 
     var paydayOpen by remember { mutableStateOf(false) }
     var askPrefill by remember { mutableStateOf<String?>(null) }
+    var openAdd by remember { mutableStateOf(false) }
     var paydayNonce by remember { mutableIntStateOf(0) }
     LaunchedEffect(openTarget, loaded.setupDone) {
         if (openTarget == null || !loaded.setupDone) return@LaunchedEffect
         when (openTarget) {
             Notifier.OPEN_PAYDAY -> { paydayNonce++; paydayOpen = true }
             Notifier.OPEN_REVIEW -> backStack.add(Review)
+            Notifier.OPEN_ADD -> { backStack.clear(); backStack.add(Home); openAdd = true }
+            Notifier.OPEN_HOME -> { backStack.clear(); backStack.add(Home) }
         }
         onOpenHandled()
     }
@@ -90,6 +93,8 @@ fun MainNavigation(openTarget: String? = null, onOpenHandled: () -> Unit = {}) {
                         onReview = { backStack.add(Review) },
                         onPayday = { paydayNonce++; paydayOpen = true },
                         onFixLimits = { askPrefill = "fit my limits to my money"; backStack.clear(); backStack.add(Ask) },
+                        startAdd = openAdd,
+                        onStartAddHandled = { openAdd = false },
                     )
                 }
                 entry<Jar> { JarScreen(viewModel { JarViewModel(container.repository) }) }

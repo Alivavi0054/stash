@@ -10,6 +10,7 @@ import androidx.core.app.NotificationManagerCompat
 import dev.ali.stash.MainActivity
 import dev.ali.stash.R
 import dev.ali.stash.budget.CategoryStatus
+import dev.ali.stash.checkin.CheckInMessage
 import dev.ali.stash.money.formatUsd
 import dev.ali.stash.wallet.AlertSink
 
@@ -22,6 +23,7 @@ class Notifier(private val context: Context) : AlertSink {
                 NotificationChannel(CH_WALLET, "New shops", NotificationManager.IMPORTANCE_DEFAULT),
                 NotificationChannel(CH_PAYDAY, "Payday", NotificationManager.IMPORTANCE_DEFAULT),
                 NotificationChannel(CH_RECAP, "Weekly recap", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(CH_CHECKIN, "Daily check-ins", NotificationManager.IMPORTANCE_DEFAULT),
             ),
         )
     }
@@ -86,6 +88,21 @@ class Notifier(private val context: Context) : AlertSink {
 
     private fun newMerchantId(txId: Long) = ID_MERCHANT_BASE + (txId % 100_000).toInt()
 
+    fun checkIn(m: CheckInMessage) {
+        post(
+            ID_CHECKIN,
+            NotificationCompat.Builder(context, CH_CHECKIN)
+                .setSmallIcon(R.drawable.ic_stat_stash)
+                .setContentTitle(m.title)
+                .setContentText(m.text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(m.text))
+                .addAction(0, "Add spending", openApp(OPEN_ADD))
+                .setContentIntent(openApp(OPEN_HOME))
+                .setAutoCancel(true)
+                .build(),
+        )
+    }
+
     fun recap(text: String) {
         post(
             ID_RECAP,
@@ -124,12 +141,15 @@ class Notifier(private val context: Context) : AlertSink {
         const val CH_WALLET = "wallet"
         const val CH_PAYDAY = "payday"
         const val CH_RECAP = "recap"
+        const val CH_CHECKIN = "checkin"
         const val EXTRA_OPEN = "open"
         const val OPEN_PAYDAY = "payday"
         const val OPEN_REVIEW = "review"
         const val OPEN_HOME = "home"
+        const val OPEN_ADD = "add"
         private const val ID_PAYDAY = 1
         private const val ID_RECAP = 2
+        private const val ID_CHECKIN = 3
         private const val ID_ALERT_BASE = 1_000
         private const val ID_MERCHANT_BASE = 100_000
     }

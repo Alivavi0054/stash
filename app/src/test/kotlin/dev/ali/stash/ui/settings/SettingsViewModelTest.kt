@@ -76,4 +76,26 @@ class SettingsViewModelTest {
         vm.setTheme(dev.ali.stash.data.ThemeMode.DARK)
         assertEquals(dev.ali.stash.data.ThemeMode.DARK, repo.settingsNow.themeMode)
     }
+
+    @Test fun checkInsDefaultToTwoAndSaveRightAway() = runTest {
+        assertEquals(listOf(750, 1200), vm.state.value.checkInMinutes)
+        vm.moveCheckIn(0, +30)
+        assertEquals(listOf(780, 1200), repo.settingsNow.checkInMinutes)
+        vm.setCheckInsOn(false)
+        assertEquals(false, repo.settingsNow.checkInsOn)
+    }
+
+    @Test fun canAddAThirdButNeverGoBelowTwo() = runTest {
+        vm.addCheckIn()
+        assertEquals(listOf(750, 1020, 1200), repo.settingsNow.checkInMinutes)
+        vm.removeCheckIn(1)
+        assertEquals(listOf(750, 1200), repo.settingsNow.checkInMinutes)
+        vm.removeCheckIn(0)
+        assertEquals(listOf(750, 1200), repo.settingsNow.checkInMinutes)
+    }
+
+    @Test fun timesWrapAroundMidnight() = runTest {
+        vm.moveCheckIn(1, +300) // 20:00 + 5h
+        assertEquals(listOf(60, 750), repo.settingsNow.checkInMinutes) // 01:00 sorts first
+    }
 }

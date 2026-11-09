@@ -11,6 +11,10 @@ import androidx.work.WorkManager
 import dev.ali.stash.widget.StashWidget
 import dev.ali.stash.work.DailyWorker
 import java.util.concurrent.TimeUnit
+import dev.ali.stash.checkin.CheckInReceiver
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class StashApp : Application() {
@@ -22,6 +26,12 @@ class StashApp : Application() {
         container = AppContainer(this)
         container.appScope.launch { container.repository.seedDefaultsIfEmpty() }
         container.notifier.createChannels()
+        // Re-book the daily check-ins whenever they're switched on/off or their times change.
+        container.appScope.launch {
+            container.repository.settings.map { it.checkInsOn to it.checkInMinutes }.distinctUntilChanged().collect {
+                CheckInReceiver.schedule(this@StashApp, container.repository.settings.first())
+            }
+        }
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
             DailyWorker.NAME,
             ExistingPeriodicWorkPolicy.KEEP,

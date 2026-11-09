@@ -46,6 +46,8 @@ data class SettingsState(
     val savedMessage: String? = null,
     val totalError: String? = null,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val checkInsOn: Boolean = true,
+    val checkInMinutes: List<Int> = listOf(750, 1200),
 )
 
 class SettingsViewModel(private val repo: StashData) : ViewModel() {
@@ -70,6 +72,8 @@ class SettingsViewModel(private val repo: StashData) : ViewModel() {
                 categories = cats.map { it.toEdit() },
                 lastWalletEventMillis = s.lastWalletEventMillis,
                 themeMode = s.themeMode,
+                checkInsOn = s.checkInsOn,
+                checkInMinutes = s.checkInMinutes,
             )
         }
     }
@@ -78,6 +82,27 @@ class SettingsViewModel(private val repo: StashData) : ViewModel() {
     fun setTheme(mode: ThemeMode) {
         _state.update { it.copy(themeMode = mode) }
         viewModelScope.launch { repo.updateSettings { it.copy(themeMode = mode) } }
+    }
+
+    fun setCheckInsOn(on: Boolean) {
+        _state.update { it.copy(checkInsOn = on) }
+        viewModelScope.launch { repo.updateSettings { it.copy(checkInsOn = on) } }
+    }
+
+    /** Moves one check-in by [deltaMinutes], wrapping around midnight. */
+    fun moveCheckIn(index: Int, deltaMinutes: Int) = saveCheckIns { list ->
+        list.mapIndexed { i, m -> if (i == index) Math.floorMod(m + deltaMinutes, 24 * 60) else m }
+    }
+
+    fun addCheckIn() = saveCheckIns { list -> if (list.size >= 3 || 1020 in list) list else list + 1020 }
+
+    /** At least two check-ins a day stay while they're on. */
+    fun removeCheckIn(index: Int) = saveCheckIns { list -> if (list.size <= 2) list else list.filterIndexed { i, _ -> i != index } }
+
+    private fun saveCheckIns(change: (List<Int>) -> List<Int>) {
+        val updated = change(_state.value.checkInMinutes).distinct().sorted()
+        _state.update { it.copy(checkInMinutes = updated) }
+        viewModelScope.launch { repo.updateSettings { it.copy(checkInMinutes = updated) } }
     }
 
     fun setRate(t: String) = _state.update { it.copy(rateText = t, rateError = null, savedMessage = null) }
