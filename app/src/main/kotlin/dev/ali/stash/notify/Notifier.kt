@@ -32,7 +32,7 @@ class Notifier(private val context: Context) : AlertSink {
         post(
             ID_PAYDAY,
             NotificationCompat.Builder(context, CH_PAYDAY)
-                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setSmallIcon(R.drawable.ic_stat_stash)
                 .setContentTitle("Payday")
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -52,7 +52,7 @@ class Notifier(private val context: Context) : AlertSink {
         post(
             newMerchantId(txId),
             NotificationCompat.Builder(context, CH_WALLET)
-                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setSmallIcon(R.drawable.ic_stat_stash)
                 .setContentTitle("$merchant, ${formatUsd(amountCents)}")
                 .setContentText("Is this $categoryName?")
                 .addAction(0, "Yes", yes)
@@ -73,7 +73,7 @@ class Notifier(private val context: Context) : AlertSink {
         post(
             ID_ALERT_BASE + c.id.toInt(),
             NotificationCompat.Builder(context, CH_ALERTS)
-                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setSmallIcon(R.drawable.ic_stat_stash)
                 .setContentTitle(if (threshold >= 100) "Budget used up" else "Heads up")
                 .setContentText(text)
                 .setContentIntent(openApp(OPEN_HOME))
@@ -90,7 +90,7 @@ class Notifier(private val context: Context) : AlertSink {
         post(
             ID_RECAP,
             NotificationCompat.Builder(context, CH_RECAP)
-                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setSmallIcon(R.drawable.ic_stat_stash)
                 .setContentTitle("Your week")
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
