@@ -32,7 +32,7 @@ class HomeViewModel(repo: StashData) : ViewModel() {
         combine(repo.categories(), repo.transactionsIn(p), repo.periodMoneyCents(p), repo.payday(p), repo.needsReview()) { cats, txs, money, payday, review ->
             HomeState(
                 summary = BudgetEngine.summarize(cats, txs, money),
-                recent = txs.take(5),
+                recent = txs.filter { it.amountCents > 0 }.take(5), // unreadable $0 payments live in "Needs a look"
                 reviewCount = review.size,
                 paydayLogged = payday != null,
                 feesCents = payday?.let { it.expectedCents - it.receivedCents },

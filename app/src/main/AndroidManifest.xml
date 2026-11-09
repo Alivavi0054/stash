@@ -31,6 +31,10 @@
         </activity>
 
         <receiver
+            android:name=".notify.ConfirmReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".widget.StashWidgetReceiver"
             android:exported="true"
             android:label="Stash">

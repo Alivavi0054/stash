@@ -9,8 +9,11 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import dev.ali.stash.MainActivity
 import dev.ali.stash.R
+import dev.ali.stash.budget.CategoryStatus
+import dev.ali.stash.money.formatUsd
+import dev.ali.stash.wallet.AlertSink
 
-class Notifier(private val context: Context) {
+class Notifier(private val context: Context) : AlertSink {
     fun createChannels() {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannels(
@@ -38,6 +41,50 @@ class Notifier(private val context: Context) {
                 .build(),
         )
     }
+
+    override fun newMerchant(txId: Long, merchant: String, amountCents: Long, categoryName: String) {
+        val yes = PendingIntent.getBroadcast(
+            context,
+            txId.toInt(),
+            Intent(context, ConfirmReceiver::class.java).setAction(ConfirmReceiver.ACTION).putExtra(ConfirmReceiver.EXTRA_TX, txId),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        post(
+            newMerchantId(txId),
+            NotificationCompat.Builder(context, CH_WALLET)
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentTitle("$merchant, ${formatUsd(amountCents)}")
+                .setContentText("Is this $categoryName?")
+                .addAction(0, "Yes", yes)
+                .addAction(0, "Change", openApp(OPEN_REVIEW))
+                .setContentIntent(openApp(OPEN_REVIEW))
+                .setAutoCancel(true)
+                .build(),
+        )
+    }
+
+    override fun budgetAlert(status: CategoryStatus, threshold: Int) {
+        val c = status.category
+        val text = if (threshold >= 100) {
+            if (status.leftCents < 0) "${c.emoji} ${c.name}: over by ${formatUsd(-status.leftCents)}" else "${c.emoji} ${c.name}: limit reached"
+        } else {
+            "${c.emoji} ${c.name}: ${formatUsd(status.spentCents)} of ${formatUsd(c.limitCents)}, ${formatUsd(status.leftCents)} left"
+        }
+        post(
+            ID_ALERT_BASE + c.id.toInt(),
+            NotificationCompat.Builder(context, CH_ALERTS)
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentTitle(if (threshold >= 100) "Budget used up" else "Heads up")
+                .setContentText(text)
+                .setContentIntent(openApp(OPEN_HOME))
+                .setAutoCancel(true)
+                .build(),
+        )
+    }
+
+    fun cancelNewMerchant(txId: Long) = NotificationManagerCompat.from(context).cancel(newMerchantId(txId))
+
+    private fun newMerchantId(txId: Long) = ID_MERCHANT_BASE + (txId % 100_000).toInt()
 
     fun recap(text: String) {
         post(
@@ -83,5 +130,7 @@ class Notifier(private val context: Context) {
         const val OPEN_HOME = "home"
         private const val ID_PAYDAY = 1
         private const val ID_RECAP = 2
+        private const val ID_ALERT_BASE = 1_000
+        private const val ID_MERCHANT_BASE = 100_000
     }
 }

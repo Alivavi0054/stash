@@ -3,22 +3,21 @@ package dev.ali.stash.wallet
 import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import dev.ali.stash.BuildConfig
+import dev.ali.stash.container
+import kotlinx.coroutines.launch
 
 class WalletListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val pkg = sbn.packageName
-        // shortcut: logs any wallet-ish package until milestone 0 confirms the exact Wallet package name.
-        if (!pkg.contains("wallet") && pkg != "com.google.android.gms") return
+        if (pkg !in WALLET_PACKAGES && !(BuildConfig.DEBUG && pkg == DEBUG_PACKAGE)) return
         val extras = sbn.notification.extras
-        WalletDebugLog.append(
-            this,
-            WalletDebugLog.format(
-                pkg,
-                extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
-                extras.getCharSequence(Notification.EXTRA_TEXT)?.toString(),
-                extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString(),
-                sbn.postTime,
-            ),
-        )
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+        val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+        val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
+        // Debug builds keep the raw log so the real Wallet wording can be checked after the first real payment.
+        if (BuildConfig.DEBUG) WalletDebugLog.append(this, WalletDebugLog.format(pkg, title, text, bigText, sbn.postTime))
+        val c = container
+        c.appScope.launch { c.walletIngest.onNotification(sbn.key, pkg, title, text, bigText, sbn.postTime) }
     }
 }

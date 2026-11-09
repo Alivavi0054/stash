@@ -36,6 +36,8 @@ import dev.ali.stash.ui.jar.JarScreen
 import dev.ali.stash.ui.jar.JarViewModel
 import dev.ali.stash.ui.payday.PaydaySheet
 import dev.ali.stash.ui.payday.PaydayViewModel
+import dev.ali.stash.ui.review.ReviewScreen
+import dev.ali.stash.ui.review.ReviewViewModel
 import dev.ali.stash.ui.settings.SettingsScreen
 import dev.ali.stash.ui.settings.SettingsViewModel
 import dev.ali.stash.ui.setup.SetupScreen
@@ -98,7 +100,7 @@ fun MainNavigation(openTarget: String? = null, onOpenHandled: () -> Unit = {}) {
                         onWalletLog = { backStack.add(WalletLog) },
                     )
                 }
-                entry<Review> { Placeholder("Needs a look") }
+                entry<Review> { ReviewScreen(viewModel { ReviewViewModel(container.repository) }, container.repository) }
                 entry<WalletLog> { WalletLogScreen() }
             },
         )
