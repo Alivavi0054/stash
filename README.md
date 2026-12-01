@@ -1,4 +1,6 @@
-# Stash
+# Stash — Personal Android Budgeting App
+
+![stash](docs/banner.png)
 
 Stash is a personal Android budgeting app for tracking spending between paydays and saving toward a laptop. It combines USD category budgets with an AZN savings goal and a manually configured exchange rate. It is designed around a personal money-from-home workflow, not bank-account syncing.
 
@@ -80,3 +82,9 @@ Instrumented tests require a connected compatible device or emulator. The on-dev
 ## Licensing
 
 No license for the Stash source is specified in this repository. Third-party dependencies have their own terms; in particular, the Nothing SDK is separately licensed and is not redistributed here.
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
